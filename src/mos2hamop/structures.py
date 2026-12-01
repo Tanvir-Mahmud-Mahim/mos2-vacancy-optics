@@ -38,12 +38,22 @@ def sulfur_indices(atoms, layer='top'):
 
 
 def make_structure(nx, ny, n_vac=0, strain=0.0, rattle=0.0, seed=0,
-                   vac_layer='top', vac_seed=None):
-    """Build one dataset structure. Returns (atoms, meta)."""
+                   vac_layer='top', vac_seed=None, sites=None):
+    """Build one dataset structure. Returns (atoms, meta).
+
+    sites: optional explicit list of atom indices (in the pristine
+    supercell) to remove; used for controlled vacancy arrangements and
+    takes the place of the random choice.
+    """
     rng = np.random.default_rng(seed)
     atoms = supercell(nx, ny, strain=strain)
     removed = []
-    if n_vac > 0:
+    if sites is not None:
+        removed = sorted(int(i) for i in sites)
+        n_vac = len(removed)
+        for i in sorted(removed, reverse=True):
+            del atoms[i]
+    elif n_vac > 0:
         vrng = np.random.default_rng(seed if vac_seed is None else vac_seed)
         cand = sulfur_indices(atoms, vac_layer)
         pick = sorted(vrng.choice(len(cand), size=n_vac, replace=False))
