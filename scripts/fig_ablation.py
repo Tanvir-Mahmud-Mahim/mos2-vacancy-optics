@@ -48,34 +48,34 @@ def main():
 
     # (a) build-up of overall RMSE
     a = ax[0]
-    bars = [('global\nmean', wrmse(pt, V('A_globalmean'), allt), F.C['gray']),
-            ('two-center\nTB (SOTA)', wrmse(pt, V('B_distanceTB'), allt), F.C['orange']),
-            ('learned\ntwo-center', wrmse(pt, V('D_ref_scalarMLP'), allt), F.C['teal']),
-            ('proposed', wrmse(pt, prop, allt), F.C['navy'])]
+    bars = [('mean\nblock', wrmse(pt, V('A_globalmean'), allt), F.C['gray']),
+            ('two-center\nTB', wrmse(pt, V('B_distanceTB'), allt), F.C['orange']),
+            ('reference +\nneural net.', wrmse(pt, V('D_ref_scalarMLP'), allt), F.C['teal']),
+            ('present\nmodel', wrmse(pt, prop, allt), F.C['navy'])]
     labels = [b[0] for b in bars]; vals = [b[1] for b in bars]; cols = [b[2] for b in bars]
     a.bar(range(len(vals)), vals, color=cols, width=0.66, edgecolor='k', linewidth=0.4)
     a.set_xticks(range(len(vals))); a.set_xticklabels(labels, fontsize=6.6)
-    a.set_ylabel('held-out RMSE (meV)')
+    a.set_ylabel('RMS error, test set (meV)')
     a.set_ylim(0, max(vals) * 1.18)
     for i, v in enumerate(vals):
         a.text(i, v + max(vals) * 0.02, f'{v:.0f}', ha='center', fontsize=7)
     F.panel_label(a, '(a)')
 
-    # (b) onsite vs pair, SOTA vs proposed
+    # (b) onsite vs pair, two-center TB vs proposed
     b = ax[1]
-    groups = ['onsite\n(defect states)', 'pair\n(hoppings)']
+    groups = ['onsite\nblocks', 'pair\nblocks']
     sota = [wrmse(pt, V('B_distanceTB'), ONSITE), wrmse(pt, V('B_distanceTB'), PAIR)]
     prop_v = [wrmse(pt, prop, ONSITE), wrmse(pt, prop, PAIR)]
     x = np.arange(2); w = 0.36
     b.bar(x - w/2, sota, w, color=F.C['orange'], edgecolor='k', linewidth=0.4,
-          label='two-center TB (SOTA)')
+          label='two-center TB')
     b.bar(x + w/2, prop_v, w, color=F.C['navy'], edgecolor='k', linewidth=0.4,
-          label='proposed')
+          label='present model')
     for i in range(2):
         b.text(x[i]-w/2, sota[i]+6, f'{sota[i]:.0f}', ha='center', fontsize=6.8)
         b.text(x[i]+w/2, prop_v[i]+6, f'{prop_v[i]:.0f}', ha='center', fontsize=6.8)
     b.set_xticks(x); b.set_xticklabels(groups, fontsize=7)
-    b.set_ylabel('held-out RMSE (meV)')
+    b.set_ylabel('RMS error, test set (meV)')
     b.set_ylim(0, max(sota) * 1.22)
     b.legend(fontsize=6.4, loc='upper right', handlelength=1.1)
     # onsite gain label in the clear air above the proposed bar, with a short
@@ -101,7 +101,7 @@ def main():
            linewidth=0.4, height=0.62)
     c.axvline(1.0, color='0.5', lw=0.8, ls='--')
     c.set_yticks(ypos); c.set_yticklabels([PRETTY[allt[i]] for i in order], fontsize=7)
-    c.set_xlabel('improvement over SOTA (×)')
+    c.set_xlabel('error ratio, TB / present model')
     for i, k in enumerate(order):
         c.text(facs[k] + 0.15, i, f'{facs[k]:.1f}×', va='center', fontsize=6.8)
     c.set_xlim(0, max(facs) * 1.22)

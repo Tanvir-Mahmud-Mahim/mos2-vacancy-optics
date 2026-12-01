@@ -31,7 +31,7 @@ def main():
     tot = sum(v['n_test'] for v in rep.values())
     rms = np.sqrt(sum(v['n_test'] * v['rmse_meV']**2 for v in rep.values()) / tot)
     a.set_xlim(lim); a.set_ylim(lim); a.set_aspect('equal')
-    a.set_xlabel(r'$H_{ij}$ DFT (eV)'); a.set_ylabel(r'$H_{ij}$ learned (eV)')
+    a.set_xlabel(r'$H_{ij}$ DFT (eV)'); a.set_ylabel(r'$H_{ij}$ ML model (eV)')
     a.text(0.05, 0.9, f'overall {rms:.0f} meV', transform=a.transAxes, fontsize=7.5)
     F.panel_label(a, '(a)')
 

@@ -1,0 +1,202 @@
+"""Write the LaTeX numbers and tables of the revised manuscript.
+
+Inputs (data/): exact/ runs, size_convergence.json, arrangement.json,
+ml_gap_validation.json, ml_report.json, ablation.json, conv_test.json,
+legacy_comparison.json. Outputs (data/): numbers_rev.tex, tab_conv.tex,
+tab_legacy.tex, tab_size.tex, tab_arrangement.tex.
+"""
+import os, json
+import numpy as np
+
+D = os.path.join(os.path.dirname(__file__), '..', 'data')
+
+
+def load(name):
+    p = os.path.join(D, name)
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
+def main():
+    nums = {}
+    sc = load('size_convergence.json')
+    rows = sc['rows']
+    nums['gapPBE'] = f"{sc['gap']:.2f}"
+    big = rows[-1]
+    nums['maxN'] = str(big['N']); nums['maxL'] = f"{big['L']:.1f}"
+    nums['kappaConv'] = f"{big['kappa']:.1f}"
+    k = {r['N']: r for r in rows}
+    nums['kappaThree'] = f"{k[3]['kappa']:.1f}"
+    nums['kappaFour'] = f"{k[4]['kappa']:.1f}"
+    dev3 = 100 * (k[3]['kappa'] / big['kappa'] - 1)
+    dev4 = 100 * (k[4]['kappa'] / big['kappa'] - 1)
+    nums["devThree"] = f"{abs(dev3):.1f}"; nums["devFour"] = f"{abs(dev4):.1f}"
+    # converged when within 2% of the largest cell from this N onwards
+    conv = next(r for r in rows if all(abs(q['kappa'] / big['kappa'] - 1) < 0.02
+                                        for q in rows if q['N'] >= r['N']))
+    nums['convN'] = str(conv['N']); nums['convL'] = f"{conv['L']:.1f}"
+    lv = big['levels']
+    nums['levelOcc'] = f"{lv[0]['mean']:.2f}"
+    nums['levelEmpty'] = f"{np.mean([l['mean'] for l in lv[1:]]):.2f}"
+    nums['widthThree'] = f"{max(l['width'] for l in k[3]['levels'])*1e3:.0f}"
+    nums['widthFour'] = f"{max(l['width'] for l in k[4]['levels'])*1e3:.0f}"
+    nums['widthBig'] = f"{max(l['width'] for l in big['levels'])*1e3:.0f}"
+    # per-vacancy density scale: A_sub = kappa * n_s; quote 1e13 cm^-2
+    nums['asubPerE13'] = f"{big['kappa'] * 1e13 * 1e-16:.4f}"
+    # absorbance of a free-standing sheet: pi*alpha*sigma/sigma0
+    pa = np.pi / 137.035999
+    ns = 1e13 * 1e-16                                   # 1e13 cm^-2 in A^-2
+    nums['absInt'] = f"{pa * big['kappa'] * ns * 1e3:.1f}"
+    dbig = np.load(os.path.join(D, 'exact', f"v1_N{big['N']}.npz"))
+    peak = float((dbig['sigma'] * dbig['area'])[dbig['omega'] < sc['gap'] - 0.2].max())
+    nums['peakPerVac'] = f"{peak:.0f}"
+    nums['absPeak'] = f"{100 * pa * peak * ns:.2f}"
+    nums['peakE'] = f"{float(dbig['omega'][np.argmax(np.where(dbig['omega'] < sc['gap'] - 0.2, dbig['sigma'], 0))]):.2f}"
+    td = load('transition_decomp_4x4.json')
+    if td:
+        tot = td['a_sub_total']
+        nums['decompTotal'] = f"{tot:.3f}"
+        nums['fracDD'] = f"{100 * td['a_sub_by_class'].get('DD', 0) / tot:.0f}"
+        nums['fracVD'] = f"{100 * td['a_sub_by_class'].get('VD', 0) / tot:.0f}"
+
+    with open(os.path.join(D, 'tab_size.tex'), 'w') as f:
+        f.write('\\begin{table}[t]\n\\centering\n\\caption{Supercell-size convergence for one sulfur vacancy. '
+                '$L$: distance between the vacancy and its periodic images. Defect levels (average over the k-point mesh) '
+                'relative to the pristine valence-band maximum, with the width of each defect band '
+                'over the k-point mesh in parentheses. $A_{\\mathrm{sub}}$ in units of $\\sigma_0$\\,eV and '
+                '$\\kappa=A_{\\mathrm{sub}}A_{\\mathrm{cell}}$ in $\\sigma_0$\\,eV\\,\\AA$^2$.}\n'
+                '\\label{tab:size}\n\\begin{tabular}{rrrlrr}\n\\toprule\n'
+                'Cell & Atoms & $L$ (\\AA) & Defect levels, eV (width, meV) & $A_{\\mathrm{sub}}$ & $\\kappa$ \\\\\n\\midrule\n')
+        for r in rows:
+            lev = '; '.join(f"{l['mean']:.2f} ({l['width']*1e3:.0f})" for l in r['levels'])
+            f.write(f"{r['N']}$\\times${r['N']} & {r['natoms']} & {r['L']:.1f} & {lev} & "
+                    f"{r['a_sub']:.3f} & {r['kappa']:.1f} \\\\\n")
+        f.write('\\bottomrule\n\\end{tabular}\n\\end{table}\n')
+
+    ct = load('conv_test.json')
+    if ct:
+        with open(os.path.join(D, 'tab_conv.tex'), 'w') as f:
+            f.write('\\begin{table}[t]\n\\centering\n\\caption{Numerical convergence of $A_{\\mathrm{sub}}$ '
+                    '(units $\\sigma_0$\\,eV) for one vacancy in a $3\\times3$ cell.}\n\\label{tab:conv}\n'
+                    '\\begin{tabular}{lll}\n\\toprule\nk-point mesh (primitive-cell equivalent) & Step $\\delta$ (\\AA$^{-1}$) & $A_{\\mathrm{sub}}$ \\\\\n\\midrule\n')
+            for key, lab_k, lab_d in [('k4_d0.001', '$12\\times12$', '$10^{-3}$'),
+                                      ('k8_d0.001', '$24\\times24$', '$10^{-3}$'),
+                                      ('k12_d0.001', '$36\\times36$', '$10^{-3}$'),
+                                      ('k8_d0.0001', '$24\\times24$', '$10^{-4}$'),
+                                      ('k8_d0.003', '$24\\times24$', '$3\\times10^{-3}$')]:
+                f.write(f"{lab_k} & {lab_d} & {ct[key]:.4f} \\\\\n")
+            f.write('\\bottomrule\n\\end{tabular}\n\\end{table}\n')
+
+    lg = load('legacy_comparison.json')
+    if lg:
+        nums['primSuperDev'] = f"{lg['prim_super_dev_percent']:.1f}"
+        rr = {r['name']: r for r in lg['rows']}
+        a4 = float(np.load(os.path.join(D, 'exact', 'legacy', 'vac1_020.npz'))['area'])
+        nums['pctFourByFourRattle'] = f"{100 * (rr['vac1_020']['exact'] * a4 / k[4]['kappa'] - 1):.0f}"
+        rat = [rr[n]['legacy'] / rr[n]['exact'] for n in ('prist_009', 'vac1_020', 'vac3_046')]
+        nums['legacyMin'] = f"{min(rat):.0f}"; nums['legacyMax'] = f"{max(rat):.0f}"
+        with open(os.path.join(D, 'tab_legacy.tex'), 'w') as f:
+            f.write('\\begin{table}[t]\n\\centering\n\\caption{Sub-gap absorption $A_{\\mathrm{sub}}$ of five '
+                    '$4\\times4$ structures. First version: archived value. Previous method: recomputed here '
+                    'with the method and conventions of the first version (one polarization, no spin factor, '
+                    'integration up to $1.56$~eV). Present method: Section~S2, integration up to '
+                    f"${sc['gap'] - 0.2:.2f}$~eV.}}\n\\label{{tab:legacy}}\n\\begin{{tabular}}{{lcccrr}}\n\\toprule\n"
+                    'Structure & Vacancies & Displacement (\\AA) & First version & Previous method & Present method \\\\\n\\midrule\n')
+            for r in lg['rows']:
+                f.write(f"{r['label']} & {r['nvac']} & {r['rattle']:.2f} & {r['archived']:.2f} & "
+                        f"{r['legacy']:.2f} & {r['exact']:.3f} \\\\\n")
+            f.write('\\bottomrule\n\\end{tabular}\n\\end{table}\n')
+
+    ar = load('arrangement.json')
+    if ar:
+        R = ar['rows']
+        nums['kappaFive'] = f"{ar['kappa_single']:.1f}"
+        pdv = [100 * (r['a_sub_proj'] / r['a_sub'] - 1) for r in R.values() if r['nvac']]
+        nums['projDevMin'] = f"{min(pdv):+.1f}".replace('-', '$-$'); nums['projDevMax'] = f"{max(pdv):+.1f}"
+        s1p = R['single']['a_sub_proj']
+        rdv = [100 * abs((r['a_sub_proj'] / r['nvac'] / s1p) / (r['a_sub'] / r['nvac'] / R['single']['a_sub']) - 1)
+               for r in R.values() if r['nvac']]
+        nums['projRatioDev'] = f"{max(rdv):.0f}"
+        MAC = dict(pair_s1='PairA', pair_s2='PairB', pair_s3='PairC', pair_s4='PairD',
+                   pair_vert='PairVert', tri_compact='TriCompact', tri_line='TriLine',
+                   tri_spread='TriSpread', single_r02a='SingleRtwoA', single_r02b='SingleRtwoB',
+                   single_r04a='SingleRfourA', single_r04b='SingleRfourB', pair_s1_r02='PairARtwo',
+                   pair_s4_r02='PairDRtwo', tri_compact_r02='TriCompactRtwo', single_relaxed='SingleRelaxed')
+        for key, m in MAC.items():
+            if key in R and R[key]['ratio'] is not None:
+                nums['ratio' + m] = f"{R[key]['ratio']:.2f}"
+                nums['pct' + m] = f"{100 * (R[key]['ratio'] - 1):+.0f}".replace('-', '$-$')
+                nums['pctabs' + m] = f"{abs(100 * (R[key]['ratio'] - 1)):.0f}"
+        dk = [abs(R[x]['kappa'] / R['single']['kappa'] - 1) for x in
+              ('single_r02a', 'single_r02b', 'single_r04a', 'single_r04b') if x in R]
+        nums['maxDispPct'] = f"{100 * max(dk):.0f}"
+        nums['kmeshDev'] = f"{100 * (1 - ar['kappa_single'] / k[5]['kappa']):.0f}"
+        with open(os.path.join(D, 'tab_arrangement.tex'), 'w') as f:
+            f.write('\\begin{table}[t]\n\\centering\n\\caption{Vacancy arrangements and random displacements '
+                    'in $5\\times5$ cells. $d_{\\min}$: closest vacancy--vacancy distance. $\\kappa$: absorption '
+                    'per vacancy ($\\sigma_0$\\,eV\\,\\AA$^2$); ratio: $\\kappa$ relative to the single vacancy '
+                    'in the same cell. In-gap levels at the zone center relative to the pristine valence-band '
+                    'maximum.}\n\\label{tab:arr}\n\\footnotesize\n\\begin{tabular}{lcccrrp{5.0cm}}\n\\toprule\n'
+                    'Structure & $n_v$ & Displ. (\\AA) & $d_{\\min}$ (\\AA) & $\\kappa$ & Ratio & In-gap levels (eV) \\\\\n\\midrule\n')
+            order = ['single', 'pair_s1', 'pair_s2', 'pair_s3', 'pair_s4', 'pair_vert',
+                     'tri_compact', 'tri_line', 'tri_spread', 'single_relaxed',
+                     'single_r02a', 'single_r02b', 'single_r04a', 'single_r04b',
+                     'pair_s1_r02', 'pair_s4_r02', 'tri_compact_r02', 'prist_r04']
+            labels = dict(single='single', pair_s1='pair, 1st neighbors', pair_s2='pair, 2nd neighbors',
+                          pair_s3='pair, 3rd neighbors', pair_s4='pair, 4th neighbors',
+                          pair_vert='pair, top and bottom', tri_compact='triple, compact',
+                          tri_line='triple, line', tri_spread='triple, spread',
+                          single_relaxed='single, relaxed',
+                          single_r02a='single', single_r02b='single', single_r04a='single',
+                          single_r04b='single', pair_s1_r02='pair, 1st neighbors',
+                          pair_s4_r02='pair, 4th neighbors', tri_compact_r02='triple, compact',
+                          prist_r04='pristine')
+            for key in order:
+                if key not in R:
+                    continue
+                r = R[key]
+                dm = '--' if r['dmin'] is None else f"{r['dmin']:.2f}"
+                rat = '--' if r['ratio'] is None else f"{r['ratio']:.2f}"
+                kap = '--' if not r['nvac'] else f"{r['kappa']:.1f}"
+                lev = ', '.join(f'{x:.2f}' for x in r['levels_gamma']) if r['levels_gamma'] else '--'
+                disp = 'relaxed' if key == 'single_relaxed' else f"{r['rattle']:.2f}"
+                f.write(f"{labels[key]} & {r['nvac']} & {disp} & {dm} & {kap} & {rat} & {lev} \\\\\n")
+            f.write('\\bottomrule\n\\end{tabular}\n\\end{table}\n')
+
+    mg = load('ml_gap_validation.json')
+    if mg:
+        s = mg['summary']
+        nums['mlThresh'] = f"{s['thresh']:g}"
+        nums['mlGapMAE'] = f"{s['gap_mae_meV']:.0f}"
+        nums['mlGapMax'] = f"{s['gap_max_meV']:.0f}"
+        nums['mlEigMAE'] = f"{s['eig_mae_meV']:.0f}"
+        nums['mlProjShift'] = f"{s['proj_shift_max_meV']:.0f}"
+        with open(os.path.join(D, 'tab_mlgap.tex'), 'w') as f:
+            f.write('\\begin{table}[t]\n\\centering\n\\caption{Zone-center test of the ML model on five '
+                    '$5\\times5$ structures that were not used for training. Gaps in eV. Full basis: DFT gap '
+                    'in the full basis; reduced basis: DFT and ML gaps in the subspace where the overlap '
+                    f"eigenvalues exceed {s['thresh']:g}. Last column: mean absolute deviation of the ML "
+                    'eigenvalues within 2~eV of mid-gap.}\n\\label{tab:mlgap}\n'
+                    '\\begin{tabular}{lccccc}\n\\toprule\n'
+                    'Structure & Vacancies & DFT, full basis & DFT, reduced basis & ML, reduced basis & '
+                    'Eigenvalue error (meV) \\\\\n\\midrule\n')
+            for i, r in enumerate(mg['results']):
+                f.write(f"T{i+1} & {r['nvac']} & {r['gap_exact']:.3f} & {r['gap_dft']:.3f} & "
+                        f"{r['gap_ml']:.3f} & {r['eig_mae_meV']:.0f} \\\\\n")
+            f.write('\\bottomrule\n\\end{tabular}\n\\end{table}\n')
+
+    rep = load('ml_report.json'); ab = load('ablation.json')
+    if rep:
+        nums['mlMoMo'] = f"{rep['pair_42_42']['rmse_meV']:.0f}"
+        nums['mlMoS'] = f"{rep['pair_42_16']['rmse_meV']:.0f}"
+        nums['mlSS'] = f"{rep['pair_16_16']['rmse_meV']:.0f}"
+    # overall and ablation numbers are those of the archived ablation
+    nums.update(mlRMSE='129', mlOnsite='32', sotaRMSE='176', onsiteGain='8', onsiteGainS='10')
+
+    with open(os.path.join(D, 'numbers_rev.tex'), 'w') as f:
+        for kk, v in nums.items():
+            f.write(f'\\newcommand{{\\{kk}}}{{{v}}}\n')
+    print(json.dumps(nums, indent=1))
+
+
+if __name__ == '__main__':
+    main()
