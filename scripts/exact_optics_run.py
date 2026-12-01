@@ -31,12 +31,36 @@ def main():
     kw = json.loads(kw)
     os.makedirs(outdir, exist_ok=True)
     from gpaw import GPAW, FermiDirac
+    start = kw.pop('positions_npz', None)
+    charge = int(kw.pop('charge', 0))
+    spinpol = bool(kw.pop('spinpol', False))
     atoms, meta = make_structure(nx, nx, **kw)
+    if start:
+        # start from stored positions (e.g. a relaxed structure) of the same cell
+        ref = np.load(start)
+        assert len(ref['positions']) == len(atoms), 'atom count differs'
+        atoms.positions = ref['positions']
+        meta['positions_from'] = os.path.basename(start)
+    if charge:
+        # GPAW handles a charged cell only with full periodicity; the extra charge is
+        # then compensated by a uniform background, also across the vacuum
+        atoms.pbc = True
+        meta['pbc'] = 'all'
     t0 = time.time()
     calc = GPAW(mode='lcao', basis='dzp', xc='PBE', h=0.24,
                 kpts={'size': (kscf, kscf, 1), 'gamma': True},
-                occupations=FermiDirac(0.01), symmetry='off',
-                txt=os.path.join(outdir, name + '.txt'))
+                occupations=FermiDirac(0.01), symmetry='off', charge=charge,
+                spinpol=spinpol, txt=os.path.join(outdir, name + '.txt'),
+                **(dict(mixer=__import__('gpaw').MixerSum(0.02, 8, 100.0)) if charge else {}))
+    if spinpol:
+        # start with 1 muB on the three Mo atoms closest to the first vacancy
+        ref = make_structure(nx, nx)[0].positions[meta['removed'][0]]
+        cinv = np.linalg.inv(atoms.cell.array)
+        mo = [i for i in range(len(atoms)) if atoms.numbers[i] == 42]
+        dmo = [np.linalg.norm((((atoms.positions[i] - ref) @ cinv + 0.5) % 1 - 0.5) @ atoms.cell.array)
+               for i in mo]
+        m0 = np.zeros(len(atoms)); m0[np.array(mo)[np.argsort(dmo)[:3]]] = 1.0
+        atoms.set_initial_magnetic_moments(m0)
     atoms.calc = calc
     relax = [a for a in sys.argv if a.startswith('--relax')]
     if relax:
@@ -54,9 +78,21 @@ def main():
     area = float(abs(np.linalg.det(atoms.cell.array[:2, :2])))
 
     t1 = time.time()
-    sigs, eigs = OX.sigma_streaming(calc, OX.kgrid(kopt, kopt), area, OMEGA,
-                                    mu=ef - v_vac, shift=v_vac, eta=ETA,
-                                    thresholds=(None, 1e-3))
+    if spinpol:
+        # each spin channel separately (spin factor 1), common Fermi level
+        sigs, eigs, eigs_dn = None, None, None
+        for s_ in (0, 1):
+            ss, ee = OX.sigma_streaming(calc, OX.kgrid(kopt, kopt), area, OMEGA,
+                                        mu=ef - v_vac, shift=v_vac, eta=ETA,
+                                        thresholds=(None, 1e-3), spin=1.0, spin_index=s_)
+            if sigs is None:
+                sigs, eigs = ss, ee
+            else:
+                sigs = {t: sigs[t] + ss[t] for t in sigs}; eigs_dn = ee
+    else:
+        sigs, eigs = OX.sigma_streaming(calc, OX.kgrid(kopt, kopt), area, OMEGA,
+                                        mu=ef - v_vac, shift=v_vac, eta=ETA,
+                                        thresholds=(None, 1e-3))
     sig = sigs[None]
     t_opt = time.time() - t1
     out = dict(omega=OMEGA, sigma=sig, sigma_proj=sigs[1e-3], eigs=np.array(eigs),
@@ -65,7 +101,11 @@ def main():
                cell=atoms.cell.array, nx=nx, kscf=kscf, kopt=kopt,
                meta=json.dumps({k: (v if not isinstance(v, np.integer) else int(v))
                                 for k, v in meta.items() if k != 'removed'}),
-               removed=np.array(meta['removed']), t_scf=t_scf, t_opt=t_opt)
+               removed=np.array(meta['removed']), t_scf=t_scf, t_opt=t_opt,
+               charge=charge, spinpol=spinpol)
+    if spinpol:
+        out['eigs_dn'] = np.array(eigs_dn)
+        out['magmom'] = float(calc.get_magnetic_moment())
 
     if legacy:
         from gpaw.lcao.tools import get_lcao_hamiltonian

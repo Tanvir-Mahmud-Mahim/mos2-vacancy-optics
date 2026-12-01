@@ -21,7 +21,14 @@ Contents
 - exact/v1_N3.npz ... v1_N6.npz: one sulfur vacancy in N x N supercells
   (size series).
 - exact/arr/*.npz: 5x5 cells with one, two, or three vacancies, random
-  displacements, and one relaxed single vacancy (arrangement series).
+  displacements, and relaxed structures (single vacancy, nearest-neighbor
+  pair, top-and-bottom pair, compact triple).
+- exact/check/*.npz: tests of the approximations. Denser optics meshes
+  (*_k3, *_k6), relaxed pristine primitive cell (prim_relaxed), copies of
+  the relaxed structures, the spin-polarized 4x4 vacancy (v1_N4_spin), and
+  the negatively charged, spin-polarized vacancy in a 5x5 cell (single_m1;
+  periodic in all three directions with a uniform compensating
+  background). Spin-polarized files also hold eigs_dn and magmom.
 - exact/legacy/*.npz: five 4x4 structures with both the present optics
   and the optics of the first version (sigma_legacy).
   Each npz holds: omega (eV), sigma (sheet conductivity in e^2/4hbar,
@@ -31,6 +38,16 @@ Contents
 - size_convergence.json, arrangement.json, transition_decomp_4x4.json,
   legacy_comparison.json, conv_test.json, ml_gap_validation.json: analysis
   results written by the scripts of the same names.
+- checks.json, window_sensitivity.json, eta_spin_checks.json,
+  soc_levels.json, vert_levels.json, charged.json: tests of the
+  approximations (scripts combine_checks.py, window_sensitivity.py,
+  eta_spin_checks.py, soc_levels.py, vert_levels.py, charged_analysis.py).
+- decomp_*.json, decomp_pairs_*.json: absorption split by transition class
+  for the 5x5 single vacancy and the top-and-bottom pair, without and with
+  relaxation (transition_decomp.py, decomp_pairs.py).
+- mirror_vert.json, mirror_vert_relaxed.json: mirror symmetry of the
+  near-gap states and in-plane optical matrix elements of the
+  top-and-bottom pair (mirror_parity.py).
 - numbers_rev.tex, tab_*.tex: numbers and tables of the paper, written by
   scripts/gen_revision_tables.py.
 
@@ -45,7 +62,11 @@ def main():
     files = sorted(glob.glob(os.path.join(D, 'exact', '**', '*.npz'), recursive=True))
     files += [os.path.join(D, f) for f in ['size_convergence.json', 'arrangement.json',
               'transition_decomp_4x4.json', 'legacy_comparison.json', 'conv_test.json',
-              'ml_gap_validation.json', 'numbers_rev.tex']]
+              'ml_gap_validation.json', 'numbers_rev.tex', 'checks.json', 'window_sensitivity.json',
+              'eta_spin_checks.json', 'soc_levels.json', 'vert_levels.json', 'charged.json',
+              'mirror_vert.json', 'mirror_vert_relaxed.json']]
+    files += sorted(glob.glob(os.path.join(D, 'decomp_*.json')))
+    files = [f for f in files if os.path.exists(f)]
     files += sorted(glob.glob(os.path.join(D, 'tab_*.tex')))
     with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('README.txt', README)

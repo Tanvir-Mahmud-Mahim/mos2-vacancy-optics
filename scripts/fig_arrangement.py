@@ -1,7 +1,8 @@
 """Figure: vacancy arrangement and random displacements in 5x5 cells.
 
 (a) Absorption per vacancy relative to the single vacancy, against the
-    closest vacancy-vacancy distance, for pairs and triples.
+    closest vacancy-vacancy distance, for pairs and triples (filled markers:
+    relaxed structures, relative to the relaxed single vacancy).
 (b) Conductivity per vacancy for selected arrangements.
 (c) Absorption per vacancy relative to the unperturbed single vacancy,
     against the standard deviation of the random displacements.
@@ -33,9 +34,27 @@ def main():
     tri = [k for k in ['tri_compact', 'tri_line', 'tri_spread'] if k in R]
     a.plot([R[k]['dmin'] for k in tri], [R[k]['ratio'] for k in tri], 'D', color=F.C['red'],
            mfc='white', ms=4.5, label='triples')
+    # relaxed structures (filled markers, shifted 0.3 Å to the right for clarity),
+    # each relative to the relaxed single vacancy
+    rel = [('pair_s1_relaxed', 'o', F.C['navy']), ('pair_vert_relaxed', 's', F.C['orange']),
+           ('tri_compact_relaxed', 'D', F.C['red'])]
+    have = False
+    for k, mk, col in rel:
+        if k in R:
+            a.plot([R[k]['dmin'] + 0.3], [R[k]['ratio']], mk, color=col, ms=4.5)
+            have = True
+    if 'pair_vert_relaxed' in R and 'pair_vert' in R:
+        a.annotate('', xy=(R['pair_vert']['dmin'] + 0.3, R['pair_vert_relaxed']['ratio'] + 0.08),
+                   xytext=(R['pair_vert']['dmin'] + 0.05, R['pair_vert']['ratio'] - 0.08),
+                   arrowprops=dict(arrowstyle='->', color=F.C['orange'], lw=0.8))
+        a.text(R['pair_vert']['dmin'] + 0.55, R['pair_vert_relaxed']['ratio'],
+               'top and bottom, relaxed', fontsize=6.6, color=F.C['orange'], va='center')
+    if have:
+        a.plot([], [], 'o', color='0.3', ms=4.5, label='filled: relaxed')
     a.set_xlabel(r'closest vacancy distance $d_{\min}$ (Å)')
     a.set_ylabel(r'$\kappa$ / $\kappa_{\mathrm{single}}$')
     ys = [R[k]['ratio'] for k in pairs + tri + (['pair_vert'] if 'pair_vert' in R else [])]
+    a.set_xlim(2.6, 9.3)
     a.set_ylim(0, max(1.6, 1.45 * max(ys)))
     a.legend(fontsize=6.6, loc='upper right', handlelength=1.4)
     F.panel_label(a, '(a)')
@@ -44,7 +63,8 @@ def main():
     b.axvspan(0.15, gap - 0.2, color='0.93', lw=0, zorder=0)
     sel = [('single', 'single', F.C['navy'], '-'), ('pair_s1', 'pair, 1st neighbors', F.C['red'], '-'),
            ('pair_vert', 'pair, top and bottom', F.C['orange'], '--'),
-           ('tri_compact', 'triple, compact', F.C['green'], '-.')]
+           ('tri_compact', 'triple, compact', F.C['green'], '-.'),
+           ('pair_vert_relaxed', 'pair, top and bottom, relaxed', F.C['purple'], ':')]
     ymax = 0
     for k, lab, c, ls in sel:
         f = os.path.join(RUN, k + '.npz')

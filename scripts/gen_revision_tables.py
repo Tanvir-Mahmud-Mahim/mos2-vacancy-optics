@@ -50,6 +50,9 @@ def main():
     peak = float((dbig['sigma'] * dbig['area'])[dbig['omega'] < sc['gap'] - 0.2].max())
     nums['peakPerVac'] = f"{peak:.0f}"
     nums['absPeak'] = f"{100 * pa * peak * ns:.2f}"
+    nums['absPeakEtwelve'] = f"{100 * pa * peak * 1e12 * 1e-16:.3f}"
+    s_density = 2 / (np.sqrt(3) / 2 * 3.184 ** 2)          # S sites per A^2
+    nums['absPeakTwoPct'] = f"{100 * pa * peak * 0.02 * s_density:.1f}"
     nums['peakE'] = f"{float(dbig['omega'][np.argmax(np.where(dbig['omega'] < sc['gap'] - 0.2, dbig['sigma'], 0))]):.2f}"
     td = load('transition_decomp_4x4.json')
     if td:
@@ -60,7 +63,7 @@ def main():
 
     with open(os.path.join(D, 'tab_size.tex'), 'w') as f:
         f.write('\\begin{table}[t]\n\\centering\n\\caption{Supercell-size convergence for one sulfur vacancy. '
-                '$L$: distance between the vacancy and its periodic images. Defect levels (average over the k-point mesh) '
+                '$L$ is the distance between the vacancy and its periodic images. Defect levels (average over the k-point mesh) '
                 'relative to the pristine valence-band maximum, with the width of each defect band '
                 'over the k-point mesh in parentheses. $A_{\\mathrm{sub}}$ in units of $\\sigma_0$\\,eV and '
                 '$\\kappa=A_{\\mathrm{sub}}A_{\\mathrm{cell}}$ in $\\sigma_0$\\,eV\\,\\AA$^2$.}\n'
@@ -96,9 +99,10 @@ def main():
         nums['legacyMin'] = f"{min(rat):.0f}"; nums['legacyMax'] = f"{max(rat):.0f}"
         with open(os.path.join(D, 'tab_legacy.tex'), 'w') as f:
             f.write('\\begin{table}[t]\n\\centering\n\\caption{Sub-gap absorption $A_{\\mathrm{sub}}$ of five '
-                    '$4\\times4$ structures. First version: archived value. Previous method: recomputed here '
-                    'with the method and conventions of the first version (one polarization, no spin factor, '
-                    'integration up to $1.56$~eV). Present method: Section~S2, integration up to '
+                    '$4\\times4$ structures. The first-version values are the archived values. The previous-method '
+                    'values are recomputed here with the method and conventions of the first version (one '
+                    'polarization, no spin factor, integration up to $1.56$~eV). The present method is described '
+                    'in Section~S2 and integrates up to '
                     f"${sc['gap'] - 0.2:.2f}$~eV.}}\n\\label{{tab:legacy}}\n\\begin{{tabular}}{{lcccrr}}\n\\toprule\n"
                     'Structure & Vacancies & Displacement (\\AA) & First version & Previous method & Present method \\\\\n\\midrule\n')
             for r in lg['rows']:
@@ -132,20 +136,25 @@ def main():
         nums['kmeshDev'] = f"{100 * (1 - ar['kappa_single'] / k[5]['kappa']):.0f}"
         with open(os.path.join(D, 'tab_arrangement.tex'), 'w') as f:
             f.write('\\begin{table}[t]\n\\centering\n\\caption{Vacancy arrangements and random displacements '
-                    'in $5\\times5$ cells. $d_{\\min}$: closest vacancy--vacancy distance. $\\kappa$: absorption '
-                    'per vacancy ($\\sigma_0$\\,eV\\,\\AA$^2$); ratio: $\\kappa$ relative to the single vacancy '
-                    'in the same cell. In-gap levels at the zone center relative to the pristine valence-band '
-                    'maximum.}\n\\label{tab:arr}\n\\footnotesize\n\\begin{tabular}{lcccrrp{5.0cm}}\n\\toprule\n'
+                    'in $5\\times5$ cells. $d_{\\min}$ is the closest vacancy--vacancy distance, $\\kappa$ the '
+                    'absorption per vacancy ($\\sigma_0$\\,eV\\,\\AA$^2$), and the ratio is $\\kappa$ relative to the unrelaxed single '
+                    'vacancy in the same cell (for the relaxed pairs and triple, relative to the relaxed single '
+                    'vacancy). In-gap levels at the zone center relative to the valence-band maximum of the '
+                    'pristine layer (relaxed layer for relaxed structures). Relaxed structures are integrated '
+                    'with the gap of the relaxed layer.}\n\\label{tab:arr}\n\\footnotesize\n\\begin{tabular}{lcccrrp{5.0cm}}\n\\toprule\n'
                     'Structure & $n_v$ & Displ. (\\AA) & $d_{\\min}$ (\\AA) & $\\kappa$ & Ratio & In-gap levels (eV) \\\\\n\\midrule\n')
             order = ['single', 'pair_s1', 'pair_s2', 'pair_s3', 'pair_s4', 'pair_vert',
                      'tri_compact', 'tri_line', 'tri_spread', 'single_relaxed',
+                     'pair_s1_relaxed', 'pair_vert_relaxed', 'tri_compact_relaxed',
                      'single_r02a', 'single_r02b', 'single_r04a', 'single_r04b',
                      'pair_s1_r02', 'pair_s4_r02', 'tri_compact_r02', 'prist_r04']
             labels = dict(single='single', pair_s1='pair, 1st neighbors', pair_s2='pair, 2nd neighbors',
                           pair_s3='pair, 3rd neighbors', pair_s4='pair, 4th neighbors',
                           pair_vert='pair, top and bottom', tri_compact='triple, compact',
                           tri_line='triple, line', tri_spread='triple, spread',
-                          single_relaxed='single, relaxed',
+                          single_relaxed='single, relaxed', pair_s1_relaxed='pair, 1st neighbors, relaxed',
+                          pair_vert_relaxed='pair, top and bottom, relaxed',
+                          tri_compact_relaxed='triple, compact, relaxed',
                           single_r02a='single', single_r02b='single', single_r04a='single',
                           single_r04b='single', pair_s1_r02='pair, 1st neighbors',
                           pair_s4_r02='pair, 4th neighbors', tri_compact_r02='triple, compact',
@@ -158,7 +167,7 @@ def main():
                 rat = '--' if r['ratio'] is None else f"{r['ratio']:.2f}"
                 kap = '--' if not r['nvac'] else f"{r['kappa']:.1f}"
                 lev = ', '.join(f'{x:.2f}' for x in r['levels_gamma']) if r['levels_gamma'] else '--'
-                disp = 'relaxed' if key == 'single_relaxed' else f"{r['rattle']:.2f}"
+                disp = 'relaxed' if 'relaxed' in key else f"{r['rattle']:.2f}"
                 f.write(f"{labels[key]} & {r['nvac']} & {disp} & {dm} & {kap} & {rat} & {lev} \\\\\n")
             f.write('\\bottomrule\n\\end{tabular}\n\\end{table}\n')
 
@@ -172,10 +181,10 @@ def main():
         nums['mlProjShift'] = f"{s['proj_shift_max_meV']:.0f}"
         with open(os.path.join(D, 'tab_mlgap.tex'), 'w') as f:
             f.write('\\begin{table}[t]\n\\centering\n\\caption{Zone-center test of the ML model on five '
-                    '$5\\times5$ structures that were not used for training. Gaps in eV. Full basis: DFT gap '
-                    'in the full basis; reduced basis: DFT and ML gaps in the subspace where the overlap '
-                    f"eigenvalues exceed {s['thresh']:g}. Last column: mean absolute deviation of the ML "
-                    'eigenvalues within 2~eV of mid-gap.}\n\\label{tab:mlgap}\n'
+                    '$5\\times5$ structures that were not used for training. Gaps are in eV. The full-basis column '
+                    'gives the DFT gap in the full basis, and the reduced-basis columns give the DFT and ML gaps in '
+                    f"the subspace where the overlap eigenvalues exceed {s['thresh']:g}. The last column gives the "
+                    'mean absolute deviation of the ML eigenvalues within 2~eV of mid-gap.}\n\\label{tab:mlgap}\n'
                     '\\begin{tabular}{lccccc}\n\\toprule\n'
                     'Structure & Vacancies & DFT, full basis & DFT, reduced basis & ML, reduced basis & '
                     'Eigenvalue error (meV) \\\\\n\\midrule\n')
@@ -192,6 +201,136 @@ def main():
     # overall and ablation numbers are those of the archived ablation
     nums.update(mlRMSE='129', mlOnsite='32', sotaRMSE='176', onsiteGain='8', onsiteGainS='10')
 
+    ws = load('window_sensitivity.json')
+    if ws:
+        cuts = ['0.3', '0.2', '0.1']
+        sz = ws['size']; ar_ = ws['arr']
+        nb = str(max(int(n) for n in sz['0.2']))
+        nums['kappaWinLo'] = f"{sz['0.3'][nb]:.1f}"; nums['kappaWinHi'] = f"{sz['0.1'][nb]:.1f}"
+        nums['winRatioDev'] = f"{ws['summary']['max_change_ratio']:.2f}"
+        nums['winConvDev'] = f"{100 * max(abs(sz[c]['5'] / sz[c][nb] - 1) for c in cuts):.1f}"
+        names = [('pair_s1', 'pair, 1st neighbors'), ('pair_s4', 'pair, 4th neighbors'),
+                 ('pair_vert', 'pair, top and bottom'), ('tri_compact', 'triple, compact'),
+                 ('tri_line', 'triple, line')]
+        with open(os.path.join(D, 'tab_window.tex'), 'w') as f:
+            f.write('\\begin{table}[t]\n\\centering\n\\caption{Effect of the upper edge of the integration '
+                    'window on the absorption per vacancy. For the size series, $\\kappa$ is given in '
+                    '$\\sigma_0$\\,eV\\,\\AA$^2$. For the arrangements in $5\\times5$ cells, $\\kappa$ is given '
+                    'relative to the single vacancy, and for the relaxed structures relative to the relaxed single '
+                    'vacancy, with $E_g$ the gap of the relaxed layer.}\n'
+                    '\\label{tab:window}\n\\begin{tabular}{lccc}\n\\toprule\n'
+                    'Upper edge of the window & $E_g-0.3$~eV & $E_g-0.2$~eV & $E_g-0.1$~eV \\\\\n\\midrule\n')
+            for n in sorted(sz['0.2'], key=int):
+                f.write(f"One vacancy, ${n}\\times{n}$ cell & " + ' & '.join(f"{sz[c][n]:.1f}" for c in cuts) + ' \\\\\n')
+            f.write('\\midrule\n')
+            for k, lab in names:
+                if k in ar_['0.2']:
+                    f.write(f"{lab} & " + ' & '.join(f"{ar_[c][k]:.2f}" for c in cuts) + ' \\\\\n')
+            rr = ws.get('relaxed_ratios', {})
+            if rr:
+                f.write('\\midrule\n')
+                for k, lab in [('pair_s1_relaxed', 'pair, 1st neighbors, relaxed'),
+                               ('pair_vert_relaxed', 'pair, top and bottom, relaxed'),
+                               ('tri_compact_relaxed', 'triple, compact, relaxed')]:
+                    if k in rr:
+                        f.write(f"{lab} & " + ' & '.join(f"{rr[k][c]:.2f}" for c in cuts) + ' \\\\\n')
+            f.write('\\bottomrule\n\\end{tabular}\n\\end{table}\n')
+    ck = load('checks.json')
+    if ck:
+        hu, hr = ck['host_unrelaxed'], ck['host_relaxed']
+        nums['ssUnrel'] = f"{hu['ss']:.3f}"; nums['ssRel'] = f"{hr['ss']:.2f}"
+        nums['gapRel'] = f"{hr['gap']:.2f}"
+        so = ck.get('soc_levels', {})
+        if so:
+            nums['primForce'] = f"{so['prim_max_force_eV_per_A']:.2f}"
+            nums['socVB'] = f"{so['prim_vb_split_K_meV']:.0f}"; nums['socCB'] = f"{so['prim_cb_split_K_meV']:.0f}"
+            emp0 = [x for x in so['vac_levels_noSOC_minus_Ef'] if x > 0]
+            emp1 = sorted(x for x in so['vac_levels_SOC_minus_Ef'] if x > 0)
+            nums['socVac'] = f"{(emp1[-1] - emp1[0]) * 1e3:.0f}"
+            nums['socVacNo'] = f"{(max(emp0) - min(emp0)) * 1e3:.0f}"
+        km = ck.get('kmesh', {})
+        for key, m in [('pair_s1', 'PairA'), ('pair_vert', 'PairVert'), ('tri_compact', 'TriCompact')]:
+            if key in km:
+                nums['kmRatio' + m] = f"{km[key]['ratio_k3']:.2f}"
+        rl = ck['relaxation']
+        nums['relaxChange'] = f"{abs(100 * rl['single']['change']):.0f}"
+        nums['relaxMaxDisp'] = f"{rl['single']['max_displacement']:.2f}"
+        lr = rl['single']['levels_relaxed']
+        nums['relaxOcc'] = f"{lr[0]:.2f}"; nums['relaxEmpty'] = f"{np.mean(lr[1:]):.2f}"
+        nums['relaxEmptyBelowCBM'] = f"{hr['gap'] - np.mean(lr[1:]):.2f}"
+        if 'kappa_relaxed_k6' in rl['single']:
+            nums['kappaRelaxedKsix'] = f"{rl['single']['kappa_relaxed_k6']:.1f}"
+            nums['relaxChangeKsix'] = f"{abs(100 * rl['single']['change_k6']):.0f}"
+            nums['kappaUnrelKsix'] = f"{rl['single']['kappa_unrelaxed_k6']:.1f}"
+        for key, m in [('pair_s1', 'PairA'), ('pair_vert', 'PairVert'), ('tri_compact', 'TriCompact')]:
+            if key in rl:
+                nums['relRatio' + m] = f"{rl[key]['ratio_relaxed']:.2f}"
+        sv = ck.get('spin_validation')
+        if sv:
+            nums['spinValDev'] = f"{100 * abs(sv['a_sub_spin'] / sv['a_sub_ref'] - 1):.2f}"
+        es = ck.get('eta_spin_checks', {})
+        if es:
+            a = es['a_sub']; a0 = a['0.08']
+            nums['etaDev'] = f"{100 * max(abs(a['0.04'] / a0 - 1), abs(a['0.12'] / a0 - 1)):.1f}"
+            nums['spinMoment'] = f"{abs(es['spin_total_moment']):.2f}"
+            nums['spinDE'] = f"{es['spin_energy_minus_nonspin_meV']:.1f}"
+    vl = load('vert_levels.json')
+    if vl:
+        u, r = vl['unrelaxed'], vl['relaxed']
+        nums['vertLowUnrel'] = f"{np.mean(u['lower']):.2f}"; nums['vertUpUnrel'] = f"{np.mean(u['upper']):.2f}"
+        oc = [x for x in u['occupied_near_vbm'] if x > 0]
+        nums['vertOccA'] = f"{oc[0]:.2f}"; nums['vertOccB'] = f"{oc[1]:.2f}"
+        nums['vertUpUnrelBelowCBM'] = f"{-u['upper_minus_cbm']:.2f}"
+        nums['vertSplitUnrel'] = f"{u['splitting']:.2f}"; nums['vertSplitRel'] = f"{r['splitting']:.2f}"
+        nums['vertUpRelAboveCBM'] = f"{r['upper_minus_cbm']:.2f}"
+        nums['vertLowRelA'] = f"{r['lower'][0]:.2f}"; nums['vertLowRelB'] = f"{r['lower'][1]:.2f}"
+        ocr = [x for x in r['occupied_near_vbm'] if x > 0]
+        nums['vertOccRel'] = f"{ocr[0]:.2f}"
+    mu, mr = load('mirror_vert.json'), load('mirror_vert_relaxed.json')
+    if mu and mr:
+        def odd_levels(m):
+            occ = [x['e_minus_vbm'] for x in m['states'] if x['occupied'] and x['parity'] < -0.5
+                   and x['e_minus_vbm'] > -0.3]
+            emp = [x['e_minus_vbm'] for x in m['states'] if not x['occupied'] and x['parity'] < -0.5]
+            return max(occ), min(emp)
+        ou, eu = odd_levels(mu); orl, erl = odd_levels(mr)
+        nums['vertOddOccUnrel'] = f"{ou:.2f}"; nums['vertOddEmpUnrel'] = f"{eu:.2f}"
+        nums['vertOddOccRelBelow'] = f"{-orl:.2f}"; nums['vertOddEmpRel'] = f"{erl:.2f}"
+        nums['vertOddTransUnrel'] = f"{eu - ou:.2f}"; nums['vertOddTransRel'] = f"{erl - orl:.2f}"
+    dp = load('decomp_pairs_vert.json')
+    if dp:
+        g = [r for r in dp['groups'] if r['initial'] == 'D' and r['e_final'] >= 1.4]
+        nums['vertDDupPct'] = f"{100 * sum(r['fraction'] for r in g):.0f}"
+    dr = load('decomp_vert_relaxed.json')
+    if dr:
+        cl = dr['a_sub_by_class']; tot = sum(cl.values())
+        nums['vertRelVDPct'] = f"{100 * cl.get('VD', 0) / tot:.0f}"
+    for key, m in [('decomp_single5.json', 'SingleFive'), ('decomp_single5_relaxed.json', 'SingleFiveRel')]:
+        d5 = load(key)
+        if d5:
+            cl = d5['a_sub_by_class']; tot = sum(cl.values())
+            nums['fracDD' + m] = f"{100 * cl.get('DD', 0) / tot:.0f}"
+    if ck and 'pair_vert' in ck['relaxation']:
+        rv = ck['relaxation']['pair_vert']['ratio_relaxed']
+        nums['pctRelPairVert'] = f"{100 * (1 - rv):.0f}"
+        nums['relVertPerDefect'] = f"{2 * rv:.2f}"
+        if 'ratio_relaxed_k6' in ck['relaxation']['pair_vert']:
+            nums['relRatioPairVertKsix'] = f"{ck['relaxation']['pair_vert']['ratio_relaxed_k6']:.2f}"
+    ws = load('window_sensitivity.json')
+    if ws and 'relaxed_ratios' in ws:
+        rr = ws['relaxed_ratios']['pair_vert_relaxed']
+        nums['relVertWinLo'] = f"{min(rr.values()):.2f}"; nums['relVertWinHi'] = f"{max(rr.values()):.2f}"
+        ra = ws['relaxed_ratios']['pair_s1_relaxed']
+        nums['relPairAWinLo'] = f"{min(ra.values()):.2f}"; nums['relPairAWinHi'] = f"{max(ra.values()):.2f}"
+    ch = load('charged.json')
+    if ch:
+        nums['chMoment'] = f"{ch['magmom']:.2f}"
+        nums['chPct'] = f"{100 * (ch['ratio'] - 1):.0f}"
+        nums['chLowPeak'] = f"{min(p['omega'] for p in ch['peaks']):.2f}"
+        nums['chLowFrac'] = f"{100 * ch['low_fraction']:.0f}"
+        nums['chSpinSplit'] = f"{ch['spin_splitting']:.2f}"
+        nums['chKappa'] = f"{ch['kappa_charged']:.1f}"
+        nums['chUpToCB'] = f"{ch['up_defect_to_cb']:.2f}"
     with open(os.path.join(D, 'numbers_rev.tex'), 'w') as f:
         for kk, v in nums.items():
             f.write(f'\\newcommand{{\\{kk}}}{{{v}}}\n')

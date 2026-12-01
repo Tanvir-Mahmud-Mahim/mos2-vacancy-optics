@@ -7,7 +7,8 @@
 (c) Absorption per vacancy against the vacancy separation: the supercell
     size effect and its convergence.
 (d) Absorption per vacancy for different vacancy arrangements in 5x5
-    cells, relative to a single vacancy.
+    cells, relative to a single vacancy (hatched: relaxed structures,
+    relative to the relaxed single vacancy).
 All numbers are read from data/ (size_convergence.json,
 transition_decomp_4x4.json, arrangement.json).
 """
@@ -112,9 +113,26 @@ def main():
     v = [R[kk]['ratio'] for kk, _ in keys]
     cols = [F.C['red'] if x < 0.97 else (F.C['green'] if x > 1.3 else F.C['teal']) for x in v]
     cols[2] = F.C['gray']
-    c.bar(range(len(v)), v, color=cols, width=0.65)
-    for i, x in enumerate(v):
-        c.text(i, x + 0.04, f'{x:.2f}', ha='center', fontsize=7.5)
+    w = 0.38
+    for i, (kk, _) in enumerate(keys):
+        rk = kk + '_relaxed'
+        if rk in R:
+            # unrelaxed (solid) and relaxed (hatched) side by side
+            c.bar(i - w / 2, v[i], color=cols[i], width=w)
+            if abs(v[i] - R[rk]['ratio']) > 0.3:   # label only where the two differ strongly
+                c.text(i - w / 2, v[i] + 0.04, f'{v[i]:.2f}', ha='center', fontsize=7)
+            vr = R[rk]['ratio']
+            cr = F.C['red'] if vr < 0.97 else (F.C['green'] if vr > 1.3 else F.C['teal'])
+            c.bar(i + w / 2, vr, color='white', edgecolor=cr, hatch='/////', lw=0.8, width=w)
+            if abs(v[i] - vr) > 0.3:
+                c.text(i + w / 2 + 0.12, vr + 0.04, f'{vr:.2f}', ha='center', fontsize=7)
+        else:
+            c.bar(i, v[i], color=cols[i], width=0.65)
+            c.text(i, v[i] + 0.04, f'{v[i]:.2f}', ha='center', fontsize=7)
+    from matplotlib.patches import Patch
+    c.legend(handles=[Patch(facecolor='0.55', label='unrelaxed'),
+                      Patch(facecolor='white', edgecolor='0.4', hatch='/////', label='relaxed')],
+             fontsize=6.8, loc='upper left', frameon=False, handlelength=1.4)
     c.axhline(1, color='0.4', lw=0.8, ls='--')
     c.set_xticks(range(len(v))); c.set_xticklabels([l for _, l in keys], fontsize=7)
     c.set_ylim(0, 2.0); c.set_ylabel('absorption per vacancy,\nrelative to single', fontsize=8)

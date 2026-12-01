@@ -39,31 +39,42 @@ def min_vac_distance(d):
 
 
 def main():
-    p = np.load(os.path.join(REF, 'prim.npz'))
-    e = p['eigs']; n = nocc(p['numbers'])
-    vbm, cbm = float(e[:, n - 1].max()), float(e[:, n].min()); gap = cbm - vbm
+    def edges(fn):
+        p = np.load(fn); e = p['eigs']; n = nocc(p['numbers'])
+        return float(e[:, n - 1].max()), float(e[:, n].min())
+    vbm0, cbm0 = edges(os.path.join(REF, 'prim.npz'))
+    relf = os.path.join(REF, 'check', 'prim_relaxed.npz')
+    vbmr, cbmr = edges(relf) if os.path.exists(relf) else (vbm0, cbm0)
+    gap = cbm0 - vbm0
     rows = {}
     for f in sorted(glob.glob(os.path.join(RUN, '*.npz'))):
         name = os.path.basename(f)[:-4]
         d = np.load(f)
+        # relaxed structures are integrated with the gap of the relaxed host
+        vbm, cbm = (vbmr, cbmr) if 'relaxed' in name else (vbm0, cbm0)
+        gap = cbm - vbm
         o = d['omega']; m = (o > 0.15) & (o < gap - 0.2)
         A = float(np.trapezoid(d['sigma'][m], o[m]))
         meta = json.loads(str(d['meta']))
         nv = len(d['removed'])
         ek = d['eigs'][0]                       # zone center (first mesh point)
-        lev = [float(x - vbm) for x in ek if vbm + 0.05 < x < cbm - 0.05]
+        lev = [float(x - vbm) for x in ek if vbm + 0.05 < x < cbm - 0.02]
         rows[name] = dict(name=name, nvac=nv, rattle=float(meta.get('rattle', 0.0)),
                           dmin=min_vac_distance(d), a_sub=A,
                           kappa=(A * float(d['area']) / nv) if nv else 0.0,
                           a_sub_proj=float(np.trapezoid(d['sigma_proj'][m], o[m])),
                           levels_gamma=lev, efermi_minus_vbm=float(d['efermi']) - vbm)
     k1 = rows['single']['kappa'] if 'single' in rows else None
-    for r in rows.values():
-        r['ratio'] = (r['kappa'] / k1) if (k1 and r['nvac']) else None
+    kr = rows['single_relaxed']['kappa'] if 'single_relaxed' in rows else None
+    for name, r in rows.items():
+        ref = kr if ('relaxed' in name and name != 'single_relaxed') else k1
+        r['ratio'] = (r['kappa'] / ref) if (ref and r['nvac']) else None
         print(f"{r['name']:16s} nv={r['nvac']} rattle={r['rattle']:.2f} dmin={r['dmin']} "
               f"A_sub={r['a_sub']:.4f} kappa={r['kappa']:.2f} ratio={r['ratio']} "
               f"levels={[round(x, 2) for x in r['levels_gamma']]}")
-    json.dump(dict(vbm=vbm, cbm=cbm, gap=gap, kappa_single=k1, rows=rows),
+    gap = cbm0 - vbm0; vbm, cbm = vbm0, cbm0
+    json.dump(dict(vbm=vbm, cbm=cbm, gap=gap, kappa_single=k1, kappa_single_relaxed=kr,
+                   gap_relaxed=cbmr - vbmr, rows=rows),
               open(OUT, 'w'), indent=1)
     print('wrote', OUT)
 
