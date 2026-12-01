@@ -76,19 +76,31 @@ with an **overlap matrix** S. Here are the steps:
   are: one vacancy in N x N cells (`v1_N3` ... `v1_N6`, sites from
   `vacancy_sites.py`), the 5 x 5 arrangement and displacement series, and
   the primitive cell (`prim`).
+- `exact_optics_run.py` also takes `"positions_npz"` (start from stored,
+  for example relaxed, positions), `"charge"` and `"spinpol"` in the JSON
+  argument, and `--relax=FMAX` for the force threshold of the relaxation.
 - `size_convergence.py`, `arrangement.py`, `transition_decomp.py`,
   `legacy_comparison.py` and `ml_gap_validation.py` analyse the runs and
   write JSON files to `data/`; `gen_revision_tables.py` writes the LaTeX
   numbers and tables.
+- Tests of the approximations: `window_sensitivity.py` (integration
+  window), `soc_levels.py` (spin-orbit coupling), `eta_spin_checks.py`
+  (broadening and spin polarization), `vert_levels.py` (defect levels of
+  the top-and-bottom vacancy pair), `mirror_parity.py` (mirror symmetry of
+  its states), `decomp_pairs.py` (absorption grouped by initial and final
+  state), `charged_analysis.py` (negatively charged vacancy), and
+  `combine_checks.py`, which collects the denser-mesh, relaxed, and
+  charged runs into `data/checks.json`.
 - Figures: `fig_size.py`, `fig_arrangement.py`, `fig2_ml.py`,
   `fig_ablation.py`, `fig_mlgap.py`, `figS_optics_validation.py`,
   `figS_decomp.py`.
 
 The main results of the revised paper: the integrated sub-gap absorption
 of one vacancy converges within 2% once vacancies are about 16 A apart,
-close vacancy pairs and triples change the absorption per vacancy, and
-the machine-learning model reproduces the Hamiltonian blocks and the
-eigenvalues of unseen structures. The run outputs are archived on Zenodo
+close vacancy pairs and triples change the absorption per vacancy,
+relaxation reverses the effect of a pair formed by the top and bottom
+sulfur atoms of one site, and the machine-learning model reproduces the
+Hamiltonian blocks and the eigenvalues of unseen structures. The run outputs are archived on Zenodo
 (see the paper's data availability statement).
 
 ---

@@ -436,5 +436,9 @@ The repository has no tags or version numbers. All code, tests and figures
 were committed on 4 September 2026 (18 commits). Two more changes followed,
 both on 30 September 2026: a documentation update and a set of fixes. The
 fixes write the LaTeX files to `data/` instead of `paper/` and correct the
-minimum versions in `requirements.txt`. You can find the details in
-[CHANGELOG.md](CHANGELOG.md).
+minimum versions in `requirements.txt`. The revision of the paper
+(November and December 2026), which corrects the optical calculation and
+adds the size, arrangement, relaxation, and other tests, is also described
+in [CHANGELOG.md](CHANGELOG.md). The scripts of the revised paper are
+listed in the README, under "Revised paper"; the table in Section 5 covers
+the scripts of the first version.

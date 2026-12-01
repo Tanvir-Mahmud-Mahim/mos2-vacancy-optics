@@ -4,6 +4,41 @@ All notable changes to this code are listed here, newest first. The
 repository has no tags or releases, so entries are dated rather than
 numbered.
 
+## Tests of the approximations (December 2026)
+
+- `optics_exact.py`: `lcao_matrices`, `exact_k_data` and `sigma_streaming`
+  take `spin_index`, so spin-polarized and charged runs are computed per
+  spin channel.
+- `exact_optics_run.py`: options `positions_npz`, `charge`, `spinpol` and
+  `--relax=FMAX`; spin-polarized runs sum the two spin channels and store
+  the magnetic moment.
+- `arrangement.py`: relaxed structures are integrated with the band gap of
+  the relaxed primitive cell, and their ratios are taken relative to the
+  relaxed single vacancy.
+- `transition_decomp.py`: states are classified as defect states by their
+  weight on the molybdenum atoms next to the vacancies (more than 25%, and
+  within 0.15 eV below the valence band to 0.3 eV above the conduction
+  band), so that a vacancy level that lies at or just inside a band edge
+  is still counted as a defect state; optional stored positions and host
+  band edges; all transitions are stored.
+- `exact_optics_run.py`: a charged cell is made periodic in all three
+  directions (GPAW needs this for a net charge) and uses a slower density
+  mixing (`MixerSum(0.02, 8, 100)`).
+- New scripts: `window_sensitivity.py`, `soc_levels.py`,
+  `eta_spin_checks.py`, `vert_levels.py`, `combine_checks.py`,
+  `decomp_pairs.py` (absorption grouped by initial and final state),
+  `mirror_parity.py` (mirror symmetry of the states of the top-and-bottom
+  vacancy pair and the in-plane optical matrix elements between them), and
+  `charged_analysis.py` (negatively charged vacancy).
+- `arrangement.py`: in-gap levels are listed up to 0.02 eV below the
+  conduction band (was 0.05 eV), so a level just below the band edge is
+  included.
+- `fig_arrangement.py`: relaxed structures in panels (a) and (b).
+  `fig_graphical_abstract.py`: relaxed structures in panel (d).
+  `figS_decomp.py`: three panels (single vacancy, top-and-bottom pair
+  without and with relaxation).
+- `pack_revision_data.py`: packs the new results.
+
 ## Revision of the paper (November 2026)
 
 This revision corrects the optical calculation and adds the calculations
