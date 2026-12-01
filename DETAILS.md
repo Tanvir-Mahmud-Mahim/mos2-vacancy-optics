@@ -1,4 +1,4 @@
-# Learned Hamiltonian and Optics of Defective MoS2: details
+# Sub-gap Optics of Sulfur Vacancies in MoS2 and a Machine-Learning Hamiltonian: details
 
 This file has the full notes. For the overview, installation and quick
 start, see [README.md](README.md).
@@ -50,29 +50,25 @@ with an **overlap matrix** S. Here are the steps:
   only (a single k-point). Those networks then predict 5 further 5 x 5
   structures that were kept out of their training.
 
-The earlier README of this repository describes the paper's findings as
-follows:
+The findings of the first version of the paper about optical brightness
+(that the absorption varies by more than two orders of magnitude at a
+fixed vacancy count, that isolated vacancies are dark, and that brightness
+is a collective property) came from an inaccurate velocity operator and
+are withdrawn (see CHANGELOG.md). The revised paper reports, from
+`optics_exact.py`:
 
-- The vacancies open a band of sub-gap absorption. Its **average** strength
-  grows with the vacancy density.
-- At a fixed number of vacancies, the sub-gap brightness varies by more than
-  two orders of magnitude between arrangements, from optically dark to
-  bright. Meanwhile, the number of mid-gap states barely changes.
-- The brightness is set by the character of the defect wavefunctions (the
-  shape of the electron states around the vacancies), not by how many such
-  states there are. So light absorption is a **selective rather than
-  a counting probe** of the vacancies.
-- A dilute, isolated pair of vacancies is dark. To be bright, the vacancy
-  wavefunctions need to **hybridize** (mix) into an overlapping defect
-  band. This is the "collective" property of the whole set of vacancies
-  that the title refers to.
-- On the 5 held-out 5 x 5 cells, the fully learned H and S predict the band
-  gaps to 73 meV on average. They also reproduce the brightness ordering
-  from the atomic geometry alone.
-
-These are the paper's results as the earlier README summarized them. This
-repository does not contain the data files you would need to check them,
-so you would have to re-run the calculations.
+- One vacancy: the integrated sub-gap absorption per vacancy changes by
+  3.9% from 3 x 3 to 6 x 6 cells and is converged within 2% once
+  vacancies are 15.9 A apart; most of it comes from transitions between
+  the occupied and the empty vacancy levels near 1.0 eV.
+- In 5 x 5 cells, pairs 5.5 to 8.4 A apart absorb 3 to 10% more per
+  vacancy than a single vacancy, nearest-neighbor pairs and triples 11 to
+  24% less, and a top-bottom pair at one site 71% more. Random
+  displacements of 0.02 to 0.04 A change the absorption per vacancy by up
+  to 26%, and relaxation of a single vacancy lowers it by 18%.
+- On the 5 held-out 5 x 5 zone-centre cells, the learned H and S give the
+  eigenvalues within 2 eV of mid-gap with a mean absolute deviation of
+  73 meV and the band gaps to 86 meV on average.
 
 ### More on Section 2: the full file tree and the data folder
 

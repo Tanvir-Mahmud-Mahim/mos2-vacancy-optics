@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use this code, please cite it and the paper 'Learning the quantum Hamiltonian of defective monolayer MoS2 reveals collective vacancy brightness decoupled from defect count'. The author listed here is the author of the code commits; the paper's author list is not recorded in this repository."
-title: "mos2-vacancy-optics: learned Hamiltonian and optics pipeline for defective monolayer MoS2"
+message: "If you use this code, please cite it and the paper 'Sub-gap optical absorption of sulfur vacancies in monolayer MoS2: supercell size effects, vacancy arrangement, and a machine-learning Hamiltonian model'. The author listed here is the author of the code commits; the paper's author list is not recorded in this repository."
+title: "mos2-vacancy-optics: sub-gap optics of sulfur vacancies and a machine-learning Hamiltonian for monolayer MoS2"
 authors:
   - family-names: Mahim
     given-names: Tanvir M.
@@ -12,5 +12,5 @@ keywords:
   - MoS2
   - sulfur vacancy
   - density-functional theory
-  - machine-learned Hamiltonian
+  - machine-learning Hamiltonian
   - Kubo optical conductivity

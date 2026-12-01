@@ -4,6 +4,41 @@ All notable changes to this code are listed here, newest first. The
 repository has no tags or releases, so entries are dated rather than
 numbered.
 
+## Revision of the paper (November 2026)
+
+This revision corrects the optical calculation and adds the calculations
+asked for in the review.
+
+- **Correction.** `src/mos2hamop/optics_exact.py` (new) computes the
+  optical conductivity from Hamiltonian and overlap matrices that GPAW
+  evaluates directly at k and k +/- delta, so the k-derivatives need no
+  real-space reconstruction. The previous route (`kubo.py` with blocks
+  rebuilt by `blocks.realspace_matrices` from the 2 x 2 mesh of a 4 x 4
+  cell) mixes atom pairs more than 12.7 A apart with their periodic images,
+  while the dzp matrix elements reach about 15 A. It gave wrong velocity
+  matrix elements, by factors of tens to hundreds for structures with
+  vacancies and displacements. All optical results of the earlier paper
+  version came from that route and are superseded.
+- `optics_exact.orbital_sites` uses the atom positions as GPAW wraps them
+  into the cell (`calc.spos_ac`). Atoms with slightly negative scaled
+  coordinates otherwise sit one lattice vector away from GPAW's position
+  and add a wrong phase to dH/dk.
+- New scripts: `exact_optics_run.py` (one structure: SCF, optional
+  relaxation, optics; `--legacy` also runs the old route for comparison),
+  `vacancy_sites.py`, `size_convergence.py`, `arrangement.py`,
+  `transition_decomp.py`, `legacy_comparison.py`, `ml_gap_validation.py`,
+  `gen_revision_tables.py`, and the figure scripts `fig_size.py`,
+  `fig_arrangement.py`, `fig_mlgap.py`, `figS_optics_validation.py`,
+  `figS_decomp.py`.
+- `structures.make_structure` accepts explicit vacancy sites (`sites=`).
+- Figure scripts `fig2_ml.py` and `fig_ablation.py`: plain axis labels.
+- Scripts and figures of the earlier version that rely on the old optical
+  route (`dft_analysis.py`, `analyze_sep.py`, `spectral_validation.py`,
+  `hybridization_split.py`, `fig0_abstract.py`, `fig1_concept.py`,
+  `fig3_optics.py`, `fig4_coupling.py`, `fig5_spectral.py`,
+  `figS_validation.py`, NEGF transport) are kept for the record only and
+  are not used by the revised paper.
+
 ## Fixes (30 September 2026)
 
 - `scripts/gen_numbers.py`, `scripts/gen_tables.py` and

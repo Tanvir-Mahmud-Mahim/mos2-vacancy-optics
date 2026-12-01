@@ -1,9 +1,18 @@
-# Learned Hamiltonian and Optics of Defective MoS2: Simulation Code
+# Sub-gap Optics of Sulfur Vacancies in MoS2 and a Machine-Learning Hamiltonian: Simulation Code
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 
-This repository holds the code for the paper **"Learning the quantum Hamiltonian of defective monolayer
-MoS2 reveals collective vacancy brightness decoupled from defect count."**
+This repository holds the code for the paper **"Sub-gap optical absorption of sulfur vacancies in
+monolayer MoS2: supercell size effects, vacancy arrangement, and a machine-learning Hamiltonian
+model"** (revised version; the first version had the title "Learning the quantum Hamiltonian of
+defective monolayer MoS2 reveals collective vacancy brightness decoupled from defect count").
+
+> **Correction (November 2026).** The optical results of the first version
+> were computed with velocity matrix elements built from real-space blocks
+> of a small supercell, which is not accurate enough (see CHANGELOG.md).
+> The revised paper uses `src/mos2hamop/optics_exact.py` and the scripts
+> listed under "Revised paper" below. The first version's findings on
+> optical brightness are withdrawn.
 
 **The paper's author list is not recorded in this repository**, and neither
 is its publication status. I, Tanvir M. Mahim (BRAC University), committed
@@ -59,24 +68,28 @@ with an **overlap matrix** S. Here are the steps:
   below the band gap.
 - Learn H and S with small neural networks, from the positions of nearby atoms.
 
-The earlier README of this repository describes the paper's findings as
-follows:
+### Revised paper: what is computed and how to reproduce it
 
-- At a fixed number of vacancies, the sub-gap brightness varies by more than
-  two orders of magnitude between arrangements, from optically dark to
-  bright. Meanwhile, the number of mid-gap states barely changes.
-- The brightness is set by the character of the defect wavefunctions (the
-  shape of the electron states around the vacancies), not by how many such
-  states there are. So light absorption is a **selective rather than
-  a counting probe** of the vacancies.
-- On the 5 held-out 5 x 5 cells, the fully learned H and S predict the band
-  gaps to 73 meV on average. They also reproduce the brightness ordering
-  from the atomic geometry alone.
+- `exact_optics_run.py NAME NX KSCF KOPT '<json>' OUTDIR [--relax] [--legacy]`
+  runs one structure: GPAW SCF, optional relaxation, then the optical
+  conductivity from exact k-derivatives of H and S. The runs of the paper
+  are: one vacancy in N x N cells (`v1_N3` ... `v1_N6`, sites from
+  `vacancy_sites.py`), the 5 x 5 arrangement and displacement series, and
+  the primitive cell (`prim`).
+- `size_convergence.py`, `arrangement.py`, `transition_decomp.py`,
+  `legacy_comparison.py` and `ml_gap_validation.py` analyse the runs and
+  write JSON files to `data/`; `gen_revision_tables.py` writes the LaTeX
+  numbers and tables.
+- Figures: `fig_size.py`, `fig_arrangement.py`, `fig2_ml.py`,
+  `fig_ablation.py`, `fig_mlgap.py`, `figS_optics_validation.py`,
+  `figS_decomp.py`.
 
-These are the paper's results as the earlier README summarized them. This
-repository does not contain the data files you would need to check them,
-so you would have to re-run the calculations. The full list of steps and
-findings is in [DETAILS.md](DETAILS.md#more-on-section-1-the-steps-and-the-findings-in-full).
+The main results of the revised paper: the integrated sub-gap absorption
+of one vacancy converges within 2% once vacancies are about 16 A apart,
+close vacancy pairs and triples change the absorption per vacancy, and
+the machine-learning model reproduces the Hamiltonian blocks and the
+eigenvalues of unseen structures. The run outputs are archived on Zenodo
+(see the paper's data availability statement).
 
 ---
 
@@ -85,7 +98,7 @@ findings is in [DETAILS.md](DETAILS.md#more-on-section-1-the-steps-and-the-findi
 - **src/mos2hamop/**: the library (the Python package mos2hamop).
 - **scripts/**: data generation, analysis, tables and figures (Section 5).
 - **tests/**: three numerical check scripts (Section 9).
-- **figures/**: the eight figure PDFs as I committed them.
+- **figures/**: the figure PDFs.
 - **run_pipeline.sh**: runs the main steps in order (Linux and macOS; see Section 4).
 - **requirements.txt**: Python packages to install.
 
@@ -274,8 +287,9 @@ The full notes are in [DETAILS.md](DETAILS.md). There you find:
 Please cite the paper and this code. GitHub shows a **"Cite this
 repository"** button in the right-hand column, which reads `CITATION.cff`.
 
-> "Learning the quantum Hamiltonian of defective monolayer MoS2 reveals
-> collective vacancy brightness decoupled from defect count."
+> "Sub-gap optical absorption of sulfur vacancies in monolayer MoS2:
+> supercell size effects, vacancy arrangement, and a machine-learning
+> Hamiltonian model."
 > (Author list, venue and DOI are not recorded in this repository.)
 >
 > Code (committed by T. M. Mahim; the paper's author list is not recorded
