@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this code, please cite it and the paper 'Sub-gap optical absorption of sulfur vacancies in monolayer MoS2: supercell size effects, vacancy arrangement, and a machine-learning Hamiltonian model'. The author listed here is the author of the code commits; the paper's author list is not recorded in this repository."
+message: "If you use this code, please cite it together with the paper 'Sub-gap optical absorption of sulfur vacancies in monolayer MoS2: supercell size effects, vacancy arrangement, and a machine-learning Hamiltonian model' (T. M. Mahim, M. M. Rahman, A. S. M. Mohsin) and the data record doi:10.5281/zenodo.22300494."
 title: "mos2-vacancy-optics: sub-gap optics of sulfur vacancies and a machine-learning Hamiltonian for monolayer MoS2"
 authors:
   - family-names: Mahim
@@ -8,9 +8,14 @@ authors:
     email: tanvir.mahim@bracu.ac.bd
 license: Apache-2.0
 repository-code: "https://github.com/Tanvir-Mahmud-Mahim/mos2-vacancy-optics"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.22300494
+    description: "Data and results (all versions, Zenodo)"
 keywords:
   - MoS2
   - sulfur vacancy
   - density-functional theory
   - machine-learning Hamiltonian
   - Kubo optical conductivity
+  - Bethe-Salpeter equation

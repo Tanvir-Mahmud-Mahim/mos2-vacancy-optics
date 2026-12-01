@@ -1,7 +1,13 @@
-# Sub-gap Optics of Sulfur Vacancies in MoS2 and a Machine-Learning Hamiltonian: details
+# Detailed notes: machine-learning scripts and the first-version pipeline
 
-This file has the full notes. For the overview, installation and quick
-start, see [README.md](README.md).
+This file documents the machine-learning part of the code (data set,
+descriptors, training, validation) and the pipeline of the first version
+of the paper (`run_first_version.sh`). The optical scripts of the first
+version (`dft_analysis.py`, `analyze_sep.py`, `spectral_validation.py`,
+`hybridization_split.py` and their figures) used an inaccurate velocity
+operator and are kept only for the record. For the revised paper, its
+installation and its pipeline, see [README.md](README.md). Section
+numbers below refer to the earlier README.
 
 ## Contents
 

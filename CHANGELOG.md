@@ -4,6 +4,26 @@ All notable changes to this code are listed here, newest first. The
 repository has no tags or releases, so entries are dated rather than
 numbered.
 
+## Electron-hole attraction (December 2026)
+
+- `src/mos2hamop/bse.py` (new): a model Bethe-Salpeter equation built on
+  the DFT states. The attraction between electron and hole is the screened
+  interaction of a thin layer (Rytova-Keldysh form) between charges on the
+  atoms, taken from Lowdin-orthogonalized coefficients. The parameters are
+  those measured for MoS2 between hBN layers (Goryca et al. 2019) or
+  computed for a free-standing layer (Berkelbach et al. 2013).
+- New scripts: `bse_collect.py` (states and optical matrix elements from a
+  GPAW run), `bse_analysis.py` (spectra and absorption per vacancy with and
+  without the attraction), `bse_checks.py` (k-point mesh, model parameters,
+  limit without attraction), `exciton_wannier.py` (hydrogen-like exciton
+  model and band masses), `fig_bse.py` (Fig. 4 of the paper).
+- `tests/test_wannier_exciton.py` (new): the exciton model reproduces three
+  published binding energies.
+- `fig_arrangement.py`: markers moved apart so that none overlap.
+  `fig_ablation.py`: shorter axis labels.
+- `run_pipeline.sh` runs the new steps; `run_first_version.sh` keeps the
+  pipeline of the first version.
+
 ## Tests of the approximations (December 2026)
 
 - `optics_exact.py`: `lcao_matrices`, `exact_k_data` and `sigma_streaming`
