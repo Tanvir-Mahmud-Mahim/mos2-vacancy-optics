@@ -50,14 +50,15 @@ def atom_gauge(Hk, kc, tau):
     return (ph.conj()[:, None] * Hk) * ph[None, :]
 
 
-def lcao_matrices(calc, kpts_scaled, txt='/dev/null'):
-    """H(k), S(k) (lattice gauge, eV) from GPAW at arbitrary scaled k."""
+def lcao_matrices(calc, kpts_scaled, txt='/dev/null', spin_index=0):
+    """H(k), S(k) (lattice gauge, eV) from GPAW at arbitrary scaled k.
+    spin_index selects the spin channel of a spin-polarized calculation."""
     from gpaw.lcao.tools import get_lcao_hamiltonian
     import gc
     c2 = calc.fixed_density(kpts=np.asarray(kpts_scaled), symmetry='off',
                             txt=txt)
     H_skMM, S_kMM = get_lcao_hamiltonian(c2)
-    H = H_skMM[0].copy()
+    H = H_skMM[spin_index].copy()
     S = S_kMM.copy()
     del c2, H_skMM, S_kMM
     gc.collect()
@@ -69,7 +70,7 @@ def kgrid(n1, n2):
                      for j in range(n2)])
 
 
-def exact_k_data(calc, kpts_scaled, delta=1e-3, shift=0.0):
+def exact_k_data(calc, kpts_scaled, delta=1e-3, shift=0.0, spin_index=0):
     """Atom-gauge H, S and their Cartesian x, y derivatives at each k.
 
     delta: finite-difference step in 1/Angstrom. shift: energy subtracted
@@ -86,7 +87,7 @@ def exact_k_data(calc, kpts_scaled, delta=1e-3, shift=0.0):
     for d in disp:
         allk.append(kc + d)
     allk = np.concatenate(allk)
-    H, S = lcao_matrices(calc, allk @ to_scaled)
+    H, S = lcao_matrices(calc, allk @ to_scaled, spin_index=spin_index)
     nk = len(kc)
     out = []
     for ik in range(nk):
@@ -147,7 +148,7 @@ def sigma(kdata, area, omega, mu, T=300.0, eta=0.08, thresh=None,
 
 def sigma_streaming(calc, kpts_scaled, area, omega, mu, shift=0.0, T=300.0,
                     eta=0.08, thresholds=(None, 1e-3), spin=2.0, chunk=None,
-                    delta=1e-3):
+                    delta=1e-3, spin_index=0):
     """Conductivity for several overlap-projection thresholds at once,
     processing k-points in chunks so that memory stays bounded.
     Returns ({threshold: sigma}, eigenvalues for the first threshold)."""
@@ -159,7 +160,7 @@ def sigma_streaming(calc, kpts_scaled, area, omega, mu, shift=0.0, T=300.0,
     eigs = []
     for i0 in range(0, nk, chunk):
         kd = exact_k_data(calc, kpts_scaled[i0:i0 + chunk], delta=delta,
-                          shift=shift)
+                          shift=shift, spin_index=spin_index)
         for j, t in enumerate(thresholds):
             s_, e_ = sigma(kd, area, omega, mu, T=T, eta=eta, thresh=t,
                            spin=spin, wk=np.ones(len(kd)) / nk)
