@@ -252,6 +252,8 @@ def main():
         for key, m in [('pair_s1', 'PairA'), ('pair_vert', 'PairVert'), ('tri_compact', 'TriCompact')]:
             if key in km:
                 nums['kmRatio' + m] = f"{km[key]['ratio_k3']:.2f}"
+        if km:
+            nums['kmMaxDev'] = f"{max(abs(v['ratio_k3'] - v['ratio_k2']) for v in km.values()):.2f}"
         rl = ck['relaxation']
         nums['relaxChange'] = f"{abs(100 * rl['single']['change']):.0f}"
         nums['relaxMaxDisp'] = f"{rl['single']['max_displacement']:.2f}"
@@ -331,6 +333,79 @@ def main():
         nums['chSpinSplit'] = f"{ch['spin_splitting']:.2f}"
         nums['chKappa'] = f"{ch['kappa_charged']:.1f}"
         nums['chUpToCB'] = f"{ch['up_defect_to_cb']:.2f}"
+    # model Bethe-Salpeter results (hBN environment unless stated)
+    br = load('bse_results.json')
+    if br:
+        pr = br['pristine']['prim_rel_k30/hBN']; pf = br['pristine']['prim_rel_k30/free']
+        nums['bseEA'] = f"{pr['A_exciton']:.2f}"; nums['bseEbA'] = f"{pr['binding']:.2f}"
+        nums['bseEbAfree'] = f"{pf['binding']:.2f}"; nums['bseScissor'] = f"{pr['scissor']:.2f}"
+        S = br['defects']['single_rel']['hBN']
+        dd = [x for x in S['bright_below_A'] if x['dd_share'] > 0.8]
+        vd = [x for x in S['bright_below_A'] if x['vd_share'] > 0.5]
+        nums['bseSingleDDbelow'] = f"{dd[0]['below_A']:.2f}"
+        nums['bseSingleDDE'] = f"{dd[0]['E']:.2f}"
+        nums['bseSingleDDbind'] = f"{S['lowest_dd_transition'] - dd[0]['E']:.2f}"
+        nums['bseSingleVDbelow'] = f"{vd[0]['below_A']:.2f}"
+        nums['bseKapSingle'] = f"{S['kappa_bse']:.0f}"; nums['bseKapSingleIP'] = f"{S['kappa_ip_scissor']:.0f}"
+        nums['bseSingleChange'] = f"{100 * (1 - S['kappa_bse'] / S['kappa_ip_scissor']):.0f}"
+        cuts = [S['window_cuts'][c]['bse'] for c in S['window_cuts']]
+        nums['bseKapSingleLo'] = f"{min(cuts):.0f}"; nums['bseKapSingleHi'] = f"{max(cuts):.0f}"
+        ck_ = load('checks.json')
+        if ck_ and 'kappa_relaxed_k6' in ck_['relaxation']['single']:
+            nums['bseVsPBE'] = f"{100 * (S['kappa_bse'] / ck_['relaxation']['single']['kappa_relaxed_k6'] - 1):.0f}"
+        Sf = br['defects']['single_rel']['free']
+        nums['bseSingleChangeFree'] = f"{100 * (1 - Sf['kappa_bse'] / Sf['kappa_ip_scissor']):.0f}"
+        rt = br['ratios']
+        for key, m in (('vert_rel/single_rel/hBN', 'Vert'), ('pair1_rel/single_rel/hBN', 'PairA'),
+                       ('vert_rel/single_rel/free', 'VertFree'), ('pair1_rel/single_rel/free', 'PairAFree'),
+                       ('vert/single/hBN', 'VertUnrel')):
+            if key in rt:
+                nums['bseRatio' + m] = f"{rt[key]['bse']:.2f}"; nums['ipRatio' + m] = f"{rt[key]['ip_scissor']:.2f}"
+                c = rt[key]['bse_cuts']
+                nums['bseRatio' + m + 'Lo'] = f"{min(c.values()):.2f}"; nums['bseRatio' + m + 'Hi'] = f"{max(c.values()):.2f}"
+        V = br['defects']['vert_rel']['hBN']
+        nums['bseKapVert'] = f"{V['kappa_bse']:.0f}"; nums['bseKapVertIP'] = f"{V['kappa_ip_scissor']:.0f}"
+        P1 = br['defects']['pair1_rel']['hBN']
+        dd1 = [x for x in P1['bright_below_A'] if x['dd_share'] > 0.8]
+        nums['bsePairADDbelow'] = f"{dd1[0]['below_A']:.2f}"
+    if br:
+        for key, m in (('vert_rel', 'Vert'), ('single_rel', 'Single'), ('pair1_rel', 'PairA')):
+            sd = br['defects'][key]['hBN'].get('strongest_dd')
+            if sd:
+                nums[f'bse{m}SE'] = f"{sd['E']:.2f}"; nums[f'bse{m}Sbelow'] = f"{sd['below_A']:.2f}"
+                nums[f'bse{m}SIP'] = f"{sd['ip_energy']:.2f}"; nums[f'bse{m}Sbind'] = f"{sd['binding']:.2f}"
+    bc = load('bse_checks.json')
+    if bc:
+        km = bc.get('kmesh', {})
+        if km:
+            nums['bseEbAkLo'] = f"{min(v['hBN']['binding'] for v in km.values()):.3f}"
+            nums['bseEbAkHi'] = f"{max(v['hBN']['binding'] for v in km.values()):.3f}"
+            nums['bseEbAkMax'] = f"{km[max(km, key=int)]['hBN']['binding']:.3f}"
+            nums['bseKmax'] = max(km, key=int)
+        w = bc.get('wannier', {})
+        if w:
+            nums['wanEbA'] = f"{w['hBN (Goryca et al.)']:.2f}"
+            nums['wanEbAfree'] = f"{w['free-standing (Berkelbach et al., DFT)']:.2f}"
+        if 'masses' in bc:
+            nums['massE'] = f"{bc['masses']['me']:.2f}"; nums['massH'] = f"{bc['masses']['mh']:.2f}"
+            nums['massMu'] = f"{bc['masses']['mu']:.3f}"
+        il = bc.get('ip_limit', {})
+        if il:
+            v = il.get('single_rel', next(iter(il.values())))
+            nums['bseIPdevPct'] = f"{100 * v['max_abs_diff'] / v['max_sigma']:.1f}"
+            nums['bseIPupTo'] = f"{v['up_to']:.2f}"
+        se = bc.get('sensitivity', [])
+        if se:
+            ks = [x['kappa'] for x in se]; lows = [x['lowest_below_A'] for x in se]
+            nums['bseSensKapLo'] = f"{min(ks):.0f}"; nums['bseSensKapHi'] = f"{max(ks):.0f}"
+            nums['bseSensLowLo'] = f"{min(lows):.2f}"; nums['bseSensLowHi'] = f"{max(lows):.2f}"
+            ref = [x for x in se if x['sigma'] == 0.8 and x['window'] == 0.4][0]['kappa']
+            sg = [x['kappa'] for x in se if x['window'] == 0.4]
+            nums['bseSensSigmaPct'] = f"{100 * max(abs(k - ref) for k in sg) / ref:.0f}"
+            nums['bseSensWinLo'] = f"{[x['kappa'] for x in se if x['window'] == 0.3][0]:.0f}"
+            nums['bseSensWinHi'] = f"{[x['kappa'] for x in se if x['window'] == 0.5][0]:.0f}"
+    pe = np.load(os.path.join(D, 'exact', 'prim.npz'))['eigs']
+    nums['vbGammaK'] = f"{pe[0, 12] - pe[:, 12][np.argmin(pe[:, 13] - pe[:, 12])]:.2f}"
     with open(os.path.join(D, 'numbers_rev.tex'), 'w') as f:
         for kk, v in nums.items():
             f.write(f'\\newcommand{{\\{kk}}}{{{v}}}\n')

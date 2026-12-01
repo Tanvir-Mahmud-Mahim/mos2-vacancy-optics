@@ -32,25 +32,25 @@ def main():
         a.plot([R['pair_vert']['dmin']], [R['pair_vert']['ratio']], 's', color=F.C['orange'],
                mfc='white', ms=5, label='pair, top and bottom')
     tri = [k for k in ['tri_compact', 'tri_line', 'tri_spread'] if k in R]
-    a.plot([R[k]['dmin'] for k in tri], [R[k]['ratio'] for k in tri], 'D', color=F.C['red'],
+    # triples are shifted 0.25 Å to the left and relaxed structures (filled
+    # markers) 0.45 to 0.75 Å to the right, so that no markers overlap
+    def tx(k):
+        return R[k]['dmin'] - 0.25
+    a.plot([tx(k) for k in tri], [R[k]['ratio'] for k in tri], 'D', color=F.C['red'],
            mfc='white', ms=4.5, label='triples')
-    # relaxed structures (filled markers, shifted 0.3 Å to the right for clarity),
-    # each relative to the relaxed single vacancy
-    rel = [('pair_s1_relaxed', 'o', F.C['navy']), ('pair_vert_relaxed', 's', F.C['orange']),
-           ('tri_compact_relaxed', 'D', F.C['red'])]
+    # relaxed structures, each relative to the relaxed single vacancy
+    rel = [('pair_s1_relaxed', 'o', F.C['navy'], 0.45), ('pair_vert_relaxed', 's', F.C['orange'], 0.45),
+           ('tri_compact_relaxed', 'D', F.C['red'], 0.75)]
     have = False
-    for k, mk, col in rel:
+    for k, mk, col, dx in rel:
         if k in R:
-            a.plot([R[k]['dmin'] + 0.3], [R[k]['ratio']], mk, color=col, ms=4.5)
+            a.plot([R[k]['dmin'] + dx], [R[k]['ratio']], mk, color=col, ms=4.5)
             have = True
-    if 'pair_vert_relaxed' in R and 'pair_vert' in R:
-        a.annotate('', xy=(R['pair_vert']['dmin'] + 0.3, R['pair_vert_relaxed']['ratio'] + 0.08),
-                   xytext=(R['pair_vert']['dmin'] + 0.05, R['pair_vert']['ratio'] - 0.08),
-                   arrowprops=dict(arrowstyle='->', color=F.C['orange'], lw=0.8))
-        a.text(R['pair_vert']['dmin'] + 0.55, R['pair_vert_relaxed']['ratio'],
+    if 'pair_vert_relaxed' in R:
+        a.text(R['pair_vert_relaxed']['dmin'] + 0.7, R['pair_vert_relaxed']['ratio'],
                'top and bottom, relaxed', fontsize=6.6, color=F.C['orange'], va='center')
     if have:
-        a.plot([], [], 'o', color='0.3', ms=4.5, label='filled: relaxed')
+        a.plot([], [], 'o', color='0.3', ms=4.5, label='relaxed (filled)')
     a.set_xlabel(r'closest vacancy distance $d_{\min}$ (Å)')
     a.set_ylabel(r'$\kappa$ / $\kappa_{\mathrm{single}}$')
     ys = [R[k]['ratio'] for k in pairs + tri + (['pair_vert'] if 'pair_vert' in R else [])]

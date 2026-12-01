@@ -7,7 +7,7 @@ two physical ingredients of the model (the distance reference and the
 equivariant environment descriptor):
 
   A  global-mean block            single mean block, no distance, no MLP
-  B  distance two-center (SOTA)   distance-binned reference only (a
+  B  distance two-center (usual) distance-binned reference only (a
                                   conventional Slater-Koster-type
                                   two-center tight-binding parameterization)
   C  environment MLP, no ref      full descriptor MLP on the raw block
@@ -75,7 +75,7 @@ def main():
         predA = np.repeat(refA.ref[0][None, :], n_test, axis=0)
         per['A_globalmean'][tag] = dict(rmse_meV=rmse(predA, Yte), n_test=n_test)
 
-        # B: distance-binned two-center reference (conventional TB, SOTA)
+        # B: distance-binned two-center reference (conventional tight binding)
         refB = DistanceReference(dtr.min()-.01, dtr.max()+.01, 24, ni, nj, onsite)
         refB.fit(dtr, Ytr)
         predB = np.array([refB.value(x)[0] for x in dte])

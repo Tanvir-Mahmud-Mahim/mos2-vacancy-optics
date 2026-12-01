@@ -48,6 +48,14 @@ Contents
 - mirror_vert.json, mirror_vert_relaxed.json: mirror symmetry of the
   near-gap states and in-plane optical matrix elements of the
   top-and-bottom pair (mirror_parity.py).
+- bse_results.json, bse_spectra.npz: model Bethe-Salpeter calculation
+  (electron-hole attraction) for the pristine layer, the relaxed single
+  vacancy, the relaxed nearest-neighbor pair and the relaxed top-and-bottom
+  pair, for hBN encapsulation and a free-standing layer (bse_analysis.py).
+  bse_checks.json: tests of this model (k-point mesh, width of the atomic
+  charges, energy range of the active states, limit without attraction;
+  bse_checks.py). exciton_wannier.json: binding energies of the hydrogen-like
+  exciton model and the electron and hole masses (exciton_wannier.py).
 - numbers_rev.tex, tab_*.tex: numbers and tables of the paper, written by
   scripts/gen_revision_tables.py.
 
@@ -64,7 +72,8 @@ def main():
               'transition_decomp_4x4.json', 'legacy_comparison.json', 'conv_test.json',
               'ml_gap_validation.json', 'numbers_rev.tex', 'checks.json', 'window_sensitivity.json',
               'eta_spin_checks.json', 'soc_levels.json', 'vert_levels.json', 'charged.json',
-              'mirror_vert.json', 'mirror_vert_relaxed.json']]
+              'mirror_vert.json', 'mirror_vert_relaxed.json', 'bse_results.json',
+              'bse_spectra.npz', 'bse_checks.json', 'exciton_wannier.json']]
     files += sorted(glob.glob(os.path.join(D, 'decomp_*.json')))
     files = [f for f in files if os.path.exists(f)]
     files += sorted(glob.glob(os.path.join(D, 'tab_*.tex')))

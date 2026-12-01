@@ -49,8 +49,8 @@ def main():
     # (a) build-up of overall RMSE
     a = ax[0]
     bars = [('mean\nblock', wrmse(pt, V('A_globalmean'), allt), F.C['gray']),
-            ('two-center\nTB', wrmse(pt, V('B_distanceTB'), allt), F.C['orange']),
-            ('reference +\nneural net.', wrmse(pt, V('D_ref_scalarMLP'), allt), F.C['teal']),
+            ('two-\ncenter\nTB', wrmse(pt, V('B_distanceTB'), allt), F.C['orange']),
+            ('reference\n+ neural\nnetwork', wrmse(pt, V('D_ref_scalarMLP'), allt), F.C['teal']),
             ('present\nmodel', wrmse(pt, prop, allt), F.C['navy'])]
     labels = [b[0] for b in bars]; vals = [b[1] for b in bars]; cols = [b[2] for b in bars]
     a.bar(range(len(vals)), vals, color=cols, width=0.66, edgecolor='k', linewidth=0.4)
@@ -111,7 +111,7 @@ def main():
     out = os.path.join(ROOT, '..', 'figures', 'fig_ablation.pdf')
     fig.savefig(out); fig.savefig(out.replace('.pdf', '.png'), dpi=200)
     print('wrote', out)
-    print('overall: SOTA %.1f -> proposed %.1f meV (%.2fx)'
+    print('overall: two-center %.1f -> present model %.1f meV (%.2fx)'
           % (wrmse(pt, V('B_distanceTB'), allt), wrmse(pt, prop, allt),
              wrmse(pt, V('B_distanceTB'), allt) / wrmse(pt, prop, allt)))
 

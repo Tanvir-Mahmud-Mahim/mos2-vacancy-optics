@@ -103,7 +103,7 @@ def main():
     b.set_ylim(25, 42); b.set_xlim(8, 20.8)
     b.set_xlabel('vacancy separation (Å)')
     b.set_ylabel(r'absorption per vacancy' + '\n' + r'($\sigma_0$ eV Å$^2$)', fontsize=8)
-    b.text(20.4, 26.3, f'converged: {ref:.1f} ± 2%', ha='right', fontsize=7.5)
+    b.text(20.4, 26.3, f'converged value {ref:.1f} ± 2%', ha='right', fontsize=7.5)
     b.set_title('supercell size effect', fontsize=8.5)
 
     c = fig.add_subplot(gs[3])
