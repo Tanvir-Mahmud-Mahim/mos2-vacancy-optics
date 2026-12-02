@@ -4,6 +4,30 @@ All notable changes to this code are listed here, newest first. The
 repository has no tags or releases, so entries are dated rather than
 numbered.
 
+## Exchange term and HSE06 vacancy levels (December 2026)
+
+- `src/mos2hamop/bse.py`: the exchange term of the Bethe-Salpeter equation,
+  either from charges on the atoms (`exchange=True`) or from transition
+  densities on the real-space grid (`exchange='grid'`); extra
+  quasiparticle shifts of individual states (`shift`); `restrict` keeps the
+  original state indices.
+- New scripts: `exchange_collect.py` (transition densities rho_t(G) from the
+  all-electron wave functions, with the PAW corrections of GPAW),
+  `hse_levels.py` (non-self-consistent HSE06 eigenvalues on top of a PBE
+  plane-wave calculation) and `hse_analysis.py` (corrections of the vacancy
+  levels relative to the band edges).
+- `bse_analysis.py`: versions of the model (attraction only, with exchange,
+  with PBE or HSE06 levels); the final one has attraction, exchange and
+  HSE06 levels. `bse_checks.py`: checks of the final model, including the
+  plane-wave cutoff of the exchange term. `fig_bse.py`: new Fig. 4.
+- Active space: transitions into and out of the vacancy levels are kept
+  from 1.2 eV below the valence band (`bse_analysis.selection`), band-to-band
+  transitions within 0.8 eV below and 0.4 eV above the band edges; new
+  `bse_convergence.py` tests this choice. `bse.solve_bse` takes `select`
+  and `dtype` (single precision for large active spaces) and uses less
+  memory; `exchange_collect.py` stores only the selected transitions.
+- `fig_ablation.py`, `ml_ablation.py`: plain wording in printed output.
+
 ## Electron-hole attraction (December 2026)
 
 - `src/mos2hamop/bse.py` (new): a model Bethe-Salpeter equation built on

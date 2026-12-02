@@ -14,6 +14,7 @@ E=data/exact
 A=$E/arr
 C=$E/check
 B=data/bse_runs
+W=data/bse_runs_wide
 # run NAME NX KSCF KOPT JSON OUTDIR [options]: one structure with exact_optics_run.py
 run() { local name=$1 nx=$2 kscf=$3 kopt=$4 kw=$5 out=$6; shift 6
         [ -f "$out/$name.npz" ] || $P scripts/exact_optics_run.py "$name" "$nx" "$kscf" "$kopt" "$kw" "$out" "$@"; }
@@ -74,18 +75,37 @@ for n in vert vert_relaxed single5; do $P scripts/decomp_pairs.py data/decomp_$n
 $P scripts/mirror_parity.py 5 2 37,38 data/mirror_vert.json
 $P scripts/mirror_parity.py 5 2 37,38 data/mirror_vert_relaxed.json $A/pair_vert_relaxed.npz $C/prim_relaxed.npz
 
-echo "[5/6] Electron-hole attraction (model Bethe-Salpeter equation)"
+echo "[5/6] Electron-hole interaction (model Bethe-Salpeter equation)"
 $P scripts/exciton_wannier.py
 REL="\"positions_npz\":\"$C/prim_relaxed.npz\",\"host\":\"relaxed\""
+# k-point convergence of the A exciton and the small active space (checks)
 for k in 24 30 36 48; do
   [ -f $B/prim_rel_k$k.pkl ] || $P scripts/bse_collect.py prim_rel_k$k 1 12 $k "{$REL}" $B 0.8 0.8
 done
-[ -f $B/prim_k30.pkl ]   || $P scripts/bse_collect.py prim_k30 1 12 30 '{}' $B 0.8 0.8
 [ -f $B/single_rel.pkl ] || $P scripts/bse_collect.py single_rel 5 2 6 "{\"sites\":[37],\"positions_npz\":\"$A/single_relaxed.npz\",\"host\":\"relaxed\"}" $B 0.8 0.8
-[ -f $B/vert_rel.pkl ]   || $P scripts/bse_collect.py vert_rel 5 2 6 "{\"sites\":[37,38],\"positions_npz\":\"$A/pair_vert_relaxed.npz\",\"host\":\"relaxed\"}" $B 0.8 0.8
-[ -f $B/pair1_rel.pkl ]  || $P scripts/bse_collect.py pair1_rel 5 2 6 "{\"sites\":[19,37],\"positions_npz\":\"$A/pair_s1_relaxed.npz\",\"host\":\"relaxed\"}" $B 0.8 0.8
-$P scripts/bse_analysis.py $B
-$P scripts/bse_checks.py $B
+[ -f $B/prim_rel_k30_x.pkl ] || $P scripts/exchange_collect.py prim_rel_k30 $C/prim_relaxed.npz $B 0.5 4.0
+[ -f $B/single_rel_x.pkl ] || $P scripts/exchange_collect.py single_rel $A/single_relaxed.npz $B 0.5 4.0
+mkdir -p ${B}_g6; ln -sf $(pwd)/$B/single_rel.pkl ${B}_g6/single_rel.pkl
+[ -f ${B}_g6/single_rel_x.pkl ] || $P scripts/exchange_collect.py single_rel $A/single_relaxed.npz ${B}_g6 0.4 6.0
+# final active space: states down to 1.6 eV below the valence band and up to 0.6 eV above the conduction band
+[ -f $W/prim_rel_k30.pkl ] || $P scripts/bse_collect.py prim_rel_k30 1 12 30 "{$REL}" $W 1.6 0.6
+for n in single_rel:37:single_relaxed vert_rel:37,38:pair_vert_relaxed pair1_rel:19,37:pair_s1_relaxed; do
+  IFS=: read nm st f <<< "$n"
+  [ -f $W/$nm.pkl ] || $P scripts/bse_collect.py $nm 5 2 6 "{\"sites\":[$st],\"positions_npz\":\"$A/$f.npz\",\"host\":\"relaxed\"}" $W 1.6 0.6
+  [ -f $W/${nm}_x.pkl ] || $P scripts/exchange_collect.py $nm $A/$f.npz $W 1.2 4.0 0.6 0.8 0.4
+done
+[ -f $W/prim_rel_k30_x.pkl ] || $P scripts/exchange_collect.py prim_rel_k30 $C/prim_relaxed.npz $W 1.2 4.0 0.6 0.8 0.4
+# vacancy levels from HSE06 (plane waves, 300 eV; primitive cell 12x12, vacancy cells at the zone center)
+H=data/hse
+[ -f $H/prim_rel_hse.json ] || $P scripts/hse_levels.py $C/prim_relaxed.npz prim_rel 12 300 $H 4 4
+[ -f $H/prim_rel_k5_hse.json ] || $P scripts/hse_levels.py $C/prim_relaxed.npz prim_rel_k5 5 300 $H 4 4
+for n in single_relaxed pair_vert_relaxed pair_s1_relaxed; do
+  [ -f $H/${n}_hse.json ] || $P scripts/hse_levels.py $A/$n.npz $n 1 300 $H 10 8
+done
+$P scripts/hse_analysis.py $H
+$P scripts/bse_analysis.py $W
+$P scripts/bse_convergence.py $W
+$P scripts/bse_checks.py $B $W
 
 echo "[6/6] Analysis, numbers, tables and figures"
 $P scripts/arrangement.py $A $E

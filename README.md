@@ -13,7 +13,7 @@ This code computes that absorption with density functional theory (DFT,
 using the open-source code [GPAW](https://gpaw.readthedocs.io)). It
 measures how the absorption depends on the size of the simulation cell, on
 how vacancies are arranged, on small atomic displacements, on relaxation,
-and on the attraction between the excited electron and hole. It also
+and on the interaction between the excited electron and hole. It also
 contains a machine-learning model that predicts the DFT Hamiltonian from
 the atomic structure.
 
@@ -35,12 +35,15 @@ the atomic structure.
   pair keeps the mirror symmetry of the layer, so light only connects
   states of the same symmetry, and relaxation moves the two states of its
   strongest transition into the bands.
-- Electron-hole attraction (a model Bethe-Salpeter calculation tuned to
-  the measured exciton of MoS2 between hBN layers): it lowers the photon
-  energies of the vacancy transitions by about 0.5 eV but changes the
-  absorption of a single vacancy by only 15%. It also weakens the effect
-  of the arrangement, and for the relaxed top and bottom pair it brings a
-  strong transition back below the gap, 0.2 eV below the A exciton.
+- Electron-hole interaction (a model Bethe-Salpeter calculation for MoS2
+  between hBN layers, with vacancy levels from the hybrid functional
+  HSE06): the screened attraction alone raises the absorption of a single
+  vacancy by about 30%, because the bound vacancy exciton draws strength
+  from many valence states. The exchange interaction, which is strong when
+  the electron and the hole sit on the same Mo atoms, removes more than
+  half of it and moves the vacancy absorption up to within about 0.6 eV of
+  the A exciton, close to the measured defect emission. It also changes the
+  effect of the vacancy arrangement.
 - Tests of the approximations: denser k-point meshes, broadening,
   integration window, spin polarization, spin-orbit coupling, relaxation,
   and the negatively charged vacancy.
@@ -62,8 +65,8 @@ to the folder that holds them, as described in the
 
 The results are archived on Zenodo, all versions under
 [doi:10.5281/zenodo.22300494](https://doi.org/10.5281/zenodo.22300494) and
-the revised paper as version 5
-([doi:10.5281/zenodo.24725486](https://doi.org/10.5281/zenodo.24725486)).
+the revised paper as version 6
+([doi:10.5281/zenodo.24743547](https://doi.org/10.5281/zenodo.24743547)).
 Unpack `mos2-vacancy-optics-revision-data.zip` into `data/` to skip the
 DFT runs, then rebuild the numbers, tables and figures:
 
@@ -90,8 +93,9 @@ tables and figures. Each step skips results that already exist.
 | Fig. 1 (overview) | `fig_graphical_abstract.py` | `size_convergence.json`, `transition_decomp_4x4.json`, `arrangement.json` |
 | Fig. 2 and Table 1 (cell size) | `fig_size.py`, `gen_revision_tables.py` | `exact/v1_N*.npz` |
 | Fig. 3 and Suppl. Table S2 (arrangement, relaxation) | `fig_arrangement.py`, `gen_revision_tables.py` | `exact/arr/*.npz` |
-| Fig. 4 (electron-hole attraction) | `fig_bse.py`, `bse_collect.py`, `bse_analysis.py` | `bse_results.json`, `bse_spectra.npz` |
-| Suppl. checks of the attraction model | `bse_checks.py`, `exciton_wannier.py` | `bse_checks.json`, `exciton_wannier.json` |
+| Fig. 4 (electron-hole interaction) | `fig_bse.py`, `bse_collect.py`, `exchange_collect.py`, `bse_analysis.py` | `bse_results.json`, `bse_spectra.npz` |
+| Suppl. vacancy levels from HSE06 | `hse_levels.py`, `hse_analysis.py` | `hse/*.json`, `hse_levels.json` |
+| Suppl. checks of the interaction model | `bse_checks.py`, `bse_convergence.py`, `exciton_wannier.py` | `bse_checks.json`, `bse_convergence.json`, `exciton_wannier.json` |
 | Fig. 5 (ML model) | `fig2_ml.py` | `ml_report.json`, `ml_parity.npz` |
 | Suppl. check of the optics | `figS_optics_validation.py` | `exact/prim.npz`, `exact/prist_4x4.npz` |
 | Suppl. transitions and symmetry | `figS_decomp.py`, `transition_decomp.py`, `mirror_parity.py` | `decomp_*.json`, `mirror_*.json` |
@@ -104,7 +108,9 @@ tables and figures. Each step skips results that already exist.
   formula) from the GPAW Hamiltonian and overlap matrices, with velocity
   matrix elements from their exact k-derivatives.
 - `src/mos2hamop/bse.py`: a model Bethe-Salpeter equation on top of the DFT
-  states, with the screened electron-hole attraction of a thin layer.
+  states, with the screened electron-hole attraction of a thin layer and the
+  exchange term from transition densities on the real-space grid
+  (`scripts/exchange_collect.py`, with the PAW corrections inside the atoms).
 - `scripts/exact_optics_run.py NAME NX KSCF KOPT JSON OUTDIR [--relax=FMAX]`
   computes one structure from start to end. `JSON` takes the removed sulfur
   atoms (`"sites"`), random displacements (`"rattle"`, `"seed"`), stored
