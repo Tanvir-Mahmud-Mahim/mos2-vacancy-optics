@@ -336,44 +336,110 @@ def main():
     # model Bethe-Salpeter results (hBN environment unless stated)
     br = load('bse_results.json')
     if br:
+        V = br['variants']
         pr = br['pristine']['prim_rel_k30/hBN']; pf = br['pristine']['prim_rel_k30/free']
         nums['bseEA'] = f"{pr['A_exciton']:.2f}"; nums['bseEbA'] = f"{pr['binding']:.2f}"
         nums['bseEbAfree'] = f"{pf['binding']:.2f}"; nums['bseScissor'] = f"{pr['scissor']:.2f}"
-        S = br['defects']['single_rel']['hBN']
-        dd = [x for x in S['bright_below_A'] if x['dd_share'] > 0.8]
-        vd = [x for x in S['bright_below_A'] if x['vd_share'] > 0.5]
-        nums['bseSingleDDbelow'] = f"{dd[0]['below_A']:.2f}"
-        nums['bseSingleDDE'] = f"{dd[0]['E']:.2f}"
-        nums['bseSingleDDbind'] = f"{S['lowest_dd_transition'] - dd[0]['E']:.2f}"
-        nums['bseSingleVDbelow'] = f"{vd[0]['below_A']:.2f}"
+        pd_ = V['direct']['pristine']['prim_rel_k30/hBN']
+        nums['bseXA'] = f"{pr['A_exciton'] - pd_['A_exciton']:.2f}"
+        nums['bseEAdir'] = f"{pd_['A_exciton']:.2f}"; nums['bseEbAdir'] = f"{pd_['binding']:.2f}"
+        S = br['defects']['single_rel']['hBN']; Sd = V['direct']['defects']['single_rel']['hBN']
         nums['bseKapSingle'] = f"{S['kappa_bse']:.0f}"; nums['bseKapSingleIP'] = f"{S['kappa_ip_scissor']:.0f}"
+        nums['bseKapSingleDir'] = f"{Sd['kappa_bse']:.0f}"
         nums['bseSingleChange'] = f"{100 * (1 - S['kappa_bse'] / S['kappa_ip_scissor']):.0f}"
+        nums['bseSingleFrac'] = f"{S['kappa_bse'] / S['kappa_ip_scissor']:.2f}"
         cuts = [S['window_cuts'][c]['bse'] for c in S['window_cuts']]
         nums['bseKapSingleLo'] = f"{min(cuts):.0f}"; nums['bseKapSingleHi'] = f"{max(cuts):.0f}"
-        ck_ = load('checks.json')
-        if ck_ and 'kappa_relaxed_k6' in ck_['relaxation']['single']:
-            nums['bseVsPBE'] = f"{100 * (S['kappa_bse'] / ck_['relaxation']['single']['kappa_relaxed_k6'] - 1):.0f}"
+        sdd, sdx = Sd['strongest_dd'], S['strongest_dd']
+        nums['bseDirSE'] = f"{sdd['E']:.2f}"; nums['bseDirSbelow'] = f"{sdd['below_A']:.2f}"
+        nums['bseDirSbind'] = f"{sdd['binding']:.2f}"
+        nums['bseExSE'] = f"{sdx['E']:.2f}"; nums['bseExShift'] = f"{sdx['E'] - sdd['E']:.2f}"
+        nums['bseExStrPct'] = f"{100 * sdx['strength'] / sdd['strength']:.0f}"
+        nums['bseExSbind'] = f"{sdx['binding']:.2f}"
+        nums['bsePeakE'] = f"{S['peak']['E']:.2f}"; nums['bsePeakBelow'] = f"{S['peak']['below_A']:.2f}"
+        Se = V['full_pbe']['defects']['single_rel']['hBN']; Sa = V['atoms']['defects']['single_rel']['hBN']
+        nums['bseKapSingleExPBE'] = f"{Se['kappa_bse']:.1f}"; nums['bseKapSingleAtoms'] = f"{Sa['kappa_bse']:.1f}"
+        nums['bseKapSingleFull1'] = f"{S['kappa_bse']:.1f}"
+        nums['bseHseChange'] = f"{abs(100 * (S['kappa_bse'] / Se['kappa_bse'] - 1)):.0f}"   # HSE06 levels lower kappa
         Sf = br['defects']['single_rel']['free']
         nums['bseSingleChangeFree'] = f"{100 * (1 - Sf['kappa_bse'] / Sf['kappa_ip_scissor']):.0f}"
-        rt = br['ratios']
-        for key, m in (('vert_rel/single_rel/hBN', 'Vert'), ('pair1_rel/single_rel/hBN', 'PairA'),
-                       ('vert_rel/single_rel/free', 'VertFree'), ('pair1_rel/single_rel/free', 'PairAFree'),
-                       ('vert/single/hBN', 'VertUnrel')):
+        nums['bseBandLo'] = f"{S['peak']['onset']:.2f}"; nums['bseBandLoBelow'] = f"{S['peak']['onset_below_A']:.2f}"
+        nums['bseCent'] = f"{S['peak']['centroid']:.2f}"; nums['bseCentBelow'] = f"{S['peak']['centroid_below_A']:.2f}"
+        nums['bseDirFrac'] = f"{S['kappa_bse'] / Sd['kappa_bse']:.2f}"
+        nums['bseFactorDir'] = f"{Sd['kappa_bse'] / S['kappa_bse']:.1f}"
+        nums['bseFactorIP'] = f"{S['kappa_ip_scissor'] / S['kappa_bse']:.1f}"
+        nums['bseDirIncPct'] = f"{100 * (Sd['kappa_bse'] / Sd['kappa_ip_scissor'] - 1):.0f}"
+        spz = np.load(os.path.join(D, 'bse_spectra.npz'))
+        om = spz['omega']; EA = pr['A_exciton']
+        f1 = br['defects']['single_rel']['area'] / br['defects']['single_rel']['nvac']
+        y = (spz['single_rel__hBN'] - spz['prim_rel_k30__hBN']) * f1
+        # absorbance (pi alpha sigma/sigma0 n) averaged between 0.4 and 0.13 eV below the A exciton
+        pa = np.pi / 137.035999
+        mm = (om > EA - 0.4) & (om < EA - 0.13)
+        ybar = float(y[mm].mean())
+        nums['absBSEtwelve'] = f"{100 * pa * ybar * 1e-4:.3f}"          # 1e12 cm^-2 = 1e-4 A^-2
+        nfu = 2 * 0.02 / (np.sqrt(3) / 2 * 3.184 ** 2)                       # 2% of the S sites
+        nums['absBSETwoPct'] = f"{100 * pa * ybar * nfu:.1f}"
+        nums['absBSEratio'] = f"{0.042 / (100 * pa * ybar * 1e-4):.0f}"
+        rt = br['ratios']; rd = V['direct']['ratios']
+        for key, m_ in (('vert_rel/single_rel/hBN', 'Vert'), ('pair1_rel/single_rel/hBN', 'PairA'),
+                        ('vert_rel/single_rel/free', 'VertFree'), ('pair1_rel/single_rel/free', 'PairAFree')):
             if key in rt:
-                nums['bseRatio' + m] = f"{rt[key]['bse']:.2f}"; nums['ipRatio' + m] = f"{rt[key]['ip_scissor']:.2f}"
+                nums['bseRatio' + m_] = f"{rt[key]['bse']:.2f}"; nums['ipRatio' + m_] = f"{rt[key]['ip_scissor']:.2f}"
+                if key in rd:
+                    nums['dirRatio' + m_] = f"{rd[key]['bse']:.2f}"
                 c = rt[key]['bse_cuts']
-                nums['bseRatio' + m + 'Lo'] = f"{min(c.values()):.2f}"; nums['bseRatio' + m + 'Hi'] = f"{max(c.values()):.2f}"
-        V = br['defects']['vert_rel']['hBN']
-        nums['bseKapVert'] = f"{V['kappa_bse']:.0f}"; nums['bseKapVertIP'] = f"{V['kappa_ip_scissor']:.0f}"
+                nums['bseRatio' + m_ + 'Lo'] = f"{min(c.values()):.2f}"; nums['bseRatio' + m_ + 'Hi'] = f"{max(c.values()):.2f}"
         P1 = br['defects']['pair1_rel']['hBN']
-        dd1 = [x for x in P1['bright_below_A'] if x['dd_share'] > 0.8]
-        nums['bsePairADDbelow'] = f"{dd1[0]['below_A']:.2f}"
-    if br:
-        for key, m in (('vert_rel', 'Vert'), ('single_rel', 'Single'), ('pair1_rel', 'PairA')):
-            sd = br['defects'][key]['hBN'].get('strongest_dd')
-            if sd:
-                nums[f'bse{m}SE'] = f"{sd['E']:.2f}"; nums[f'bse{m}Sbelow'] = f"{sd['below_A']:.2f}"
-                nums[f'bse{m}SIP'] = f"{sd['ip_energy']:.2f}"; nums[f'bse{m}Sbind'] = f"{sd['binding']:.2f}"
+        nums['bsePairSstr'] = f"{P1['strongest_dd']['strength']:.1f}"; nums['bseSingleSstr'] = f"{sdx['strength']:.1f}"
+        nums['bsePairSratio'] = f"{P1['strongest_dd']['strength'] / sdx['strength']:.0f}"
+        # table of model versions (Supplementary material)
+        rows = [('No interaction', 'full', 'ip'), ('Attraction only', 'direct', 'bse'),
+                ('Attraction and exchange (final)', 'full', 'bse')]
+        with open(os.path.join(D, 'tab_bsevar.tex'), 'w') as f:
+            f.write('\\begin{table}[h]\n\\centering\n\\caption{Absorption per vacancy $\\kappa$ ($\\sigma_0$\\,eV\\,\\AA$^2$) '
+                    'of the relaxed single vacancy and ratios to it for the relaxed pairs, for hBN encapsulation, with '
+                    'and without the parts of the electron--hole interaction (HSE06 vacancy levels, final active '
+                    'space, window edge $0.2$~eV below the A exciton or, without the interaction, below the band '
+                    'gap).}\n\\label{tab:bsevar}\n\\small\n'
+                    '\\begin{tabular}{lccc}\n\\hline\nModel & $\\kappa$, single & pair, 1st neighbors & pair, top and bottom \\\\\n\\hline\n')
+            for lab, mod, kind in rows:
+                dv = V[mod]['defects']; rv = V[mod]['ratios']
+                k1 = dv['single_rel']['hBN']['kappa_bse' if kind == 'bse' else 'kappa_ip_scissor']
+                key = 'bse' if kind == 'bse' else 'ip_scissor'
+                f.write(f"{lab} & {k1:.1f} & {rv['pair1_rel/single_rel/hBN'][key]:.2f} & {rv['vert_rel/single_rel/hBN'][key]:.2f} \\\\\n")
+            f.write('\\hline\n\\end{tabular}\n\\end{table}\n')
+    cv = load('bse_convergence.json')
+    if cv:
+        with open(os.path.join(D, 'tab_bseconv.tex'), 'w') as f:
+            f.write('\\begin{table}[h]\n\\centering\n\\caption{Absorption per vacancy $\\kappa$ ($\\sigma_0$\\,eV\\,\\AA$^2$) '
+                    'of the relaxed single vacancy (hBN, HSE06 levels) for different active spaces, with the attraction '
+                    'only and with the exchange term computed from charges on the atoms. Transitions that involve a '
+                    'vacancy state are kept within the vacancy window, the other transitions within the band window '
+                    '(eV below the valence-band maximum / above the conduction-band minimum). Without the interaction '
+                    '$\\kappa$ does not depend on the active space.}\n\\label{tab:bseconv}\n\\small\n'
+                    '\\begin{tabular}{cccc}\n\\hline\nVacancy window & Band window & Attraction only & With exchange \\\\\n\\hline\n')
+            for r_ in cv:
+                f.write(f"{r_['vacancy_window'][0]:.1f} / {r_['vacancy_window'][1]:.1f} & {r_['band_window'][0]:.1f} / "
+                        f"{r_['band_window'][1]:.1f} & {r_['attraction']['kappa']:.1f} & {r_['exchange_atoms']['kappa']:.1f} \\\\\n")
+            f.write('\\hline\n\\end{tabular}\n\\end{table}\n')
+        nums['cvDirConv'] = f"{cv[3]['attraction']['kappa']:.0f}"
+        nums['cvDirSmall'] = f"{cv[0]['attraction']['kappa']:.0f}"
+        nums['cvDirOnePtTwo'] = f"{cv[2]['attraction']['kappa']:.1f}"; nums['cvDirOnePtSix'] = f"{cv[3]['attraction']['kappa']:.1f}"
+        nums['cvExOnePtTwo'] = f"{cv[2]['exchange_atoms']['kappa']:.1f}"; nums['cvExOnePtSix'] = f"{cv[3]['exchange_atoms']['kappa']:.1f}"
+        b04 = cv[2]['exchange_atoms']['kappa']; b08 = cv[5]['exchange_atoms']['kappa']; c06 = cv[6]['exchange_atoms']['kappa']
+        nums['cvExBandVPct'] = f"{100 * (b08 / b04 - 1):.0f}"; nums['cvExBandCPct'] = f"{100 * (c06 / b04 - 1):.0f}"
+    hl = load('hse_levels.json')
+    if hl:
+        nums['hseGap'] = f"{hl['prim']['gap_hse']:.2f}"
+        nums['hseShiftVBM'] = f"{hl['prim']['shift_vbm']:.2f}"; nums['hseShiftCBM'] = f"{hl['prim']['shift_cbm']:.2f}"
+        h1 = hl['defects']['single_rel']
+        nums['hseOccPBE'] = f"{h1['occ_level_pbe']:.2f}"; nums['hseOccHSE'] = f"{h1['occ_level_hse']:.2f}"
+        nums['hseEmpBelowPBE'] = f"{h1['emp_below_cbm_pbe']:.2f}"; nums['hseEmpBelow'] = f"{h1['emp_below_cbm_hse']:.2f}"
+        nums['hseDocc'] = f"{h1['D_occ']:.2f}"; nums['hseDemp'] = f"{h1['D_emp']:.2f}"
+        Do = [v['D_occ'] for v in hl['defects'].values()]; De = [v['D_emp'] for v in hl['defects'].values()]
+        nums['hseDoccLo'] = f"{min(Do):.2f}"; nums['hseDoccHi'] = f"{max(Do):.2f}"
+        nums['hseDempLo'] = f"{min(De):.2f}"; nums['hseDempHi'] = f"{max(De):.2f}"
     bc = load('bse_checks.json')
     if bc:
         km = bc.get('kmesh', {})
@@ -396,14 +462,14 @@ def main():
             nums['bseIPupTo'] = f"{v['up_to']:.2f}"
         se = bc.get('sensitivity', [])
         if se:
-            ks = [x['kappa'] for x in se]; lows = [x['lowest_below_A'] for x in se]
+            ks = [x['kappa'] for x in se]
             nums['bseSensKapLo'] = f"{min(ks):.0f}"; nums['bseSensKapHi'] = f"{max(ks):.0f}"
-            nums['bseSensLowLo'] = f"{min(lows):.2f}"; nums['bseSensLowHi'] = f"{max(lows):.2f}"
-            ref = [x for x in se if x['sigma'] == 0.8 and x['window'] == 0.4][0]['kappa']
-            sg = [x['kappa'] for x in se if x['window'] == 0.4]
-            nums['bseSensSigmaPct'] = f"{100 * max(abs(k - ref) for k in sg) / ref:.0f}"
-            nums['bseSensWinLo'] = f"{[x['kappa'] for x in se if x['window'] == 0.3][0]:.0f}"
-            nums['bseSensWinHi'] = f"{[x['kappa'] for x in se if x['window'] == 0.5][0]:.0f}"
+            lw = [x['lowest_below_A'] for x in se]
+            nums['bseSensLowMeV'] = f"{5 * np.ceil((1000 * (max(lw) - min(lw)) + 1) / 5):.0f}"
+        gc_ = bc.get('gcut')
+        if gc_ and '4' in gc_ and '6' in gc_:
+            nums['bseGcutPct'] = f"{abs(100 * (gc_['6']['kappa'] / gc_['4']['kappa'] - 1)):.0f}"
+            nums['bseGcutMeV'] = f"{5 * np.ceil((1000 * abs(gc_['6']['lowest'] - gc_['4']['lowest']) + 1) / 5):.0f}"
     pe = np.load(os.path.join(D, 'exact', 'prim.npz'))['eigs']
     nums['vbGammaK'] = f"{pe[0, 12] - pe[:, 12][np.argmin(pe[:, 13] - pe[:, 12])]:.2f}"
     with open(os.path.join(D, 'numbers_rev.tex'), 'w') as f:
